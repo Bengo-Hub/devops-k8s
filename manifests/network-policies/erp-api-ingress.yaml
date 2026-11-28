@@ -53,6 +53,11 @@ spec:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: logistics
+        # notifications-api dates its gazetted holiday greetings (Idd) from the ERP platform
+        # calendar (GET /hrm/leave/holidays, S2S). Added 2026-11-28.
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: notifications
       ports:
         - protocol: TCP
           port: 4000
