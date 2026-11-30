@@ -6,7 +6,7 @@ fullnameOverride: ordering-frontend
 # ============================================================================
 image:
   repository: docker.io/codevertex/ordering-frontend
-  tag: "986c9471"
+  tag: "d0a89b0d"
   pullPolicy: Always
   pullSecrets:
     - name: registry-credentials
