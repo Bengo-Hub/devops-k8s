@@ -81,8 +81,14 @@ def desired_records():
     # still pass via DKIM alignment alone, since Stalwart's DKIM keys are
     # published, but this closes the gap properly rather than relying on
     # DKIM-only alignment).
+    #
+    # Third correction (2026-11-30): the Google and Truehost includes are gone.
+    # Google Workspace was dropped (the apex MX is mx1 since 2026-10-20) and
+    # 40 days of DMARC aggregate reports (Google, Yahoo, Zoho, SES, GoDaddy,
+    # Seznam) show mail from ORIGIN only. Each include cost DNS lookups and
+    # authorised senders we do not use.
     recs.append({"type": "TXT", "name": "@",
-                 "content": f'"v=spf1 include:_spf.google.com include:_spf.truehostcloud.com ip4:{ORIGIN} ~all"'})
+                 "content": f'"v=spf1 mx ip4:{ORIGIN} ~all"'})
     recs.append({"type": "TXT", "name": "@",
                  "content": '"google-site-verification=s4W45Bi7hV_ouhQCPgu3yCBzVpWOnM8zOuk_atvE2B4"'})
     # Day-0 fix continued: reports now come to us (not Truehost, which nobody
@@ -90,8 +96,10 @@ def desired_records():
     # subdomain/relay sending for no real benefit), forensic reports (ruf=)
     # dropped (full message content to a third party is a real DPA/GDPR
     # exposure and almost nobody honors ruf= anyway).
+    # p=reject since 2026-11-30: every message in 40 days of aggregate reports
+    # passed SPF and DKIM alignment, so nothing legitimate is lost.
     recs.append({"type": "TXT", "name": "_dmarc",
-                 "content": '"v=DMARC1; p=quarantine; sp=quarantine; adkim=r; aspf=r; pct=100; fo=1; '
+                 "content": '"v=DMARC1; p=reject; sp=reject; adkim=r; aspf=r; pct=100; fo=1; '
                             'ri=86400; rua=mailto:dmarc@codevertexafrica.com"'})
     # MTA-STS (2026-10-20): Stalwart already serves the policy at
     # mta-sts.<apex>/.well-known/mta-sts.txt in testing mode (x:MtaSts). This record is what
