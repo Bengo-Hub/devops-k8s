@@ -15,7 +15,9 @@ image:
 # ============================================================================
 # REPLICA AND SCALING CONFIGURATION
 # ============================================================================
-replicaCount: 2
+# One replica (2026-12-01): a single-node cluster gains nothing from two, and
+# each SSE stream is pinned to one pod anyway. Rolling updates keep it available.
+replicaCount: 1
 autoscaling:
   enabled: false
   minReplicas: 1
