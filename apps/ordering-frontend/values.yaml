@@ -128,6 +128,17 @@ ingress:
     cert-manager.io/cluster-issuer: letsencrypt-prod
     nginx.ingress.kubernetes.io/ssl-redirect: "true"
     nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+    # A rollout runs the old and new pod side by side (maxSurge 1, two replicas). Without affinity
+    # a page from the new build could fetch its /_next/static chunks from the old pod and get 404
+    # (the marketflow-ui ChunkLoadError of 2026-12-01). The cookie keeps a browser on one pod.
+    # Tenant custom-domain ingresses (made by auth-api) do not get these; the inline reload guard
+    # in the app covers those hosts.
+    nginx.ingress.kubernetes.io/affinity: "cookie"
+    nginx.ingress.kubernetes.io/affinity-mode: "persistent"
+    nginx.ingress.kubernetes.io/session-cookie-name: "ord_route"
+    nginx.ingress.kubernetes.io/session-cookie-max-age: "3600"
+    nginx.ingress.kubernetes.io/session-cookie-samesite: "Lax"
+    nginx.ingress.kubernetes.io/session-cookie-secure: "true"
   hosts:
     - host: ordering.codevertexafrica.com
       paths:
