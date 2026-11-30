@@ -21,7 +21,7 @@ startupDependencies:
     url: http://auth-api.auth.svc.cluster.local:4000/api/v1/.well-known/jwks.json
 image:
   repository: docker.io/codevertex/marketflow-api
-  tag: "f2372adc"
+  tag: "8aaa0c82"
   pullPolicy: Always
   pullSecrets:
     - name: registry-credentials
