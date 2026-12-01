@@ -288,10 +288,8 @@ spec:
             - name: http
               containerPort: 8080
           env:
-            # First v1 start only: adds the permissions new in v1 to the default roles.
-            # Removed again right after the first start (stalwart-v1-upgrade plan).
-            - name: STALWART_UPDATE_ROLE_PERMISSIONS
-              value: "true"
+            # STALWART_UPDATE_ROLE_PERMISSIONS=true ran once on the first v1 start
+            # (2026-12-01); set it again for one start after an upgrade that adds permissions.
             - name: POSTGRES_PASSWORD
               valueFrom:
                 secretKeyRef:
