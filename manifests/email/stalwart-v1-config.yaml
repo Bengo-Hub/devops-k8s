@@ -1,0 +1,14 @@
+# Stalwart v1 data store definition, read by the server at start
+# (`stalwart --config /etc/stalwart-v1/config.json`, mounted in stalwart-statefulset.yaml).
+# Every other setting lives in the database (x: objects, managed through JMAP / the WebUI).
+# History: migrated from v0.16 on 2026-12-01 (.claude/plans/stalwart-v1-upgrade-2026-12-01.md);
+# the migrate pod, its state volume and the old stalwart_mail database were removed the same
+# day at the owner's request, after an offline pg_dump.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: stalwart-v1-config
+  namespace: email
+data:
+  config.json: |
+    {"@type":"PostgreSql","timeout":15000,"useTls":false,"allowInvalidCerts":false,"poolMaxConnections":10,"poolRecyclingMethod":"fast","readReplicas":{},"host":"postgresql.infra.svc.cluster.local","port":5432,"database":"stalwart_v1","authUsername":"stalwart","authSecret":{"@type":"EnvironmentVariable","variableName":"POSTGRES_PASSWORD"},"options":null}
