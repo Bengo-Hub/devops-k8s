@@ -185,7 +185,7 @@ metadata:
     app: stalwart-mail
 spec:
   serviceName: stalwart-mail-hl
-  replicas: 0
+  replicas: 1
   selector:
     matchLabels:
       app: stalwart-mail
@@ -237,8 +237,9 @@ spec:
           # image requires core server >=0.13.0, so v0.11.8 rejected every login
           # attempt with "Unsupported server version" despite the auth itself
           # working. Corrected to the real, current repo + latest tag.
-          # 2026-12-01: v0.16.27 first, the only version stalwart-migrate accepts as a v1 source.
-          image: stalwartlabs/stalwart:v0.16.27-alpine
+          # 2026-12-01: v1.2.2, the Debian tag (the exec probes need curl). Data migrated from
+          # stalwart_mail (v0.16, kept 14 days for rollback) into stalwart_v1 by stalwart-migrate.
+          image: stalwartlabs/stalwart:v1.2.2
           imagePullPolicy: IfNotPresent
           # Fixed 2026-08-10: without an explicit --config flag, this image's
           # entrypoint uses some undocumented default config path that is
@@ -269,7 +270,8 @@ spec:
           # binary — the standard workaround for this class of container.
           command: ["sh", "-c"]
           args:
-            - "ulimit -n 65536; exec stalwart --config /var/lib/stalwart/etc/config.toml"
+            # v1: the data store definition comes from ConfigMap stalwart-v1-config (stalwart-migrate.yaml).
+            - "ulimit -n 65536; exec stalwart --config /etc/stalwart-v1/config.json"
           ports:
             - name: smtp
               containerPort: 25
@@ -286,18 +288,10 @@ spec:
             - name: http
               containerPort: 8080
           env:
-            # Diagnostic, added 2026-08-11 while chasing a live crash loop
-            # (exit 0/"Completed", zero output in Stalwart's own file-based
-            # log even at trace level, readiness/liveness failing with
-            # connection-reset/EOF). A raw Rust panic prints via the default
-            # panic hook straight to stderr, bypassing the application's own
-            # tracing/log-level config entirely — RUST_BACKTRACE surfaces the
-            # actual panic + backtrace in `kubectl logs` if that's what's
-            # happening (a plausible fit: Stalwart's own async runtime can
-            # abort on a blocking-call-from-async-context misuse). Remove
-            # once root-caused; not meant to be permanent.
-            - name: RUST_BACKTRACE
-              value: "full"
+            # First v1 start only: adds the permissions new in v1 to the default roles.
+            # Removed again right after the first start (stalwart-v1-upgrade plan).
+            - name: STALWART_UPDATE_ROLE_PERMISSIONS
+              value: "true"
             - name: POSTGRES_PASSWORD
               valueFrom:
                 secretKeyRef:
@@ -381,6 +375,13 @@ spec:
             # the first time it successfully writes there.
             - name: data
               mountPath: /var/lib/stalwart
+            - name: v1-config
+              mountPath: /etc/stalwart-v1
+              readOnly: true
+      volumes:
+        - name: v1-config
+          configMap:
+            name: stalwart-v1-config
   volumeClaimTemplates:
     - metadata:
         name: data

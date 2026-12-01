@@ -61,6 +61,9 @@ env:
   # never from the browser.
   - name: STALWART_JMAP_URL
     value: "http://stalwart-mail.email.svc.cluster.local:8080"
+  # Stalwart v1.2 since the 2026-12-01 cutover: v1 field names, sender rules as x:MailRule.
+  - name: STALWART_SCHEMA
+    value: "v1"
   # Reuses the existing stalwart-mail Secret directly (same one
   # email-provisioner already references) rather than duplicating the
   # credential into a second Secret.

@@ -60,6 +60,9 @@ env:
     value: redis-master.infra.svc.cluster.local:6379
   - name: STALWART_ADMIN_URL
     value: "http://stalwart-mail.email.svc.cluster.local:8080"
+  # Stalwart v1.2 since the 2026-12-01 cutover: v1 field names (alias "enable").
+  - name: STALWART_SCHEMA
+    value: "v1"
   - name: STALWART_ADMIN_USER
     # Fixed 2026-08-11: bare "admin" doesn't authenticate on the now-current
     # v0.16.x Stalwart (confirmed live: 401). The real wizard-created admin
