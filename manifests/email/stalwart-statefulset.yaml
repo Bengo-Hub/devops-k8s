@@ -185,7 +185,7 @@ metadata:
     app: stalwart-mail
 spec:
   serviceName: stalwart-mail-hl
-  replicas: 1
+  replicas: 0
   selector:
     matchLabels:
       app: stalwart-mail
