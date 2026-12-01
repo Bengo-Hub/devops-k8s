@@ -45,6 +45,10 @@ ORIGIN_HOSTS = [
     # an empty directory listing for them, so projects-ui had no API in production. The cluster
     # ingresses and certificates were already in place.
     "projectsapi", "ticketing", "ticketingapi",
+    # CNAME target for tenants' own domains (auth-api DOMAINS_CNAME_TARGET, MarketFlow Sprint 7
+    # #39-42, 2026-12-01). Must stay DNS-only permanently: a tenant host CNAMEd to a proxied name
+    # would land on Cloudflare, which refuses hosts outside our zones, and HTTP-01 would fail.
+    "domains",
 ]
 
 # Hosts still pointing at the legacy Truehost shared host. Empty since 2026-11-08; kept so a host
@@ -168,4 +172,4 @@ PROXIED_HOSTS = [
 ]
 PROXIED_CNAMES = ["mail"]
 
-DNS_ONLY_PERMANENT = {"nats", "argocd"}
+DNS_ONLY_PERMANENT = {"nats", "argocd", "domains"}

@@ -163,6 +163,22 @@ env:
         optional: true
   - name: DOMAINS_CLUSTER_ISSUER
     value: "letsencrypt-prod"
+  # Tenant subdomains point a CNAME here (DNS-only host in scripts/cloudflare/zones/codevertexafrica.py,
+  # never proxied, so HTTP-01 and the tenant's visitors reach the ingress). Apex domains keep the A record.
+  - name: DOMAINS_CNAME_TARGET
+    value: "domains.codevertexafrica.com"
+  # Add limits and DNS check backoff (auth-api config.DomainsConfig); these are the defaults, written
+  # out so they can be tuned here.
+  - name: DOMAINS_MAX_PER_TENANT
+    value: "10"
+  - name: DOMAINS_ADDS_PER_DAY
+    value: "10"
+  - name: DOMAINS_DNS_CHECK_BASE
+    value: "30s"
+  - name: DOMAINS_DNS_CHECK_MAX
+    value: "1h"
+  - name: DOMAINS_DNS_MAX_WAIT
+    value: "168h"
   # Tenants' own hosts that call SSO from the browser (CORS). Hadia: the UI calls the phone code,
   # token and refresh routes from staging.hadiafrica.com now and the apex at launch.
   - name: AUTH_SECURITY_TENANT_APP_HOSTS
