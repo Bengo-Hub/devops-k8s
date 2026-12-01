@@ -76,8 +76,10 @@ env:
       secretKeyRef:
         name: stalwart-mail
         key: admin-password
+  # The Service is subscription-api (singular); the old "subscriptions-api" host never resolved,
+  # unnoticed while nothing called it. The sending-limits reconciler (2026-12-01) reads plan limits here.
   - name: SUBSCRIPTION_BASE_URL
-    value: "http://subscriptions-api.subscriptions.svc.cluster.local:4000"
+    value: "http://subscription-api.subscriptions.svc.cluster.local:4000"
   # Support inbound reader (ticketing Sprint 11, 2026-11-17). ingest@ receives every
   # <slug>@support.codevertexafrica.com through the domain catch-all; support@ is the platform
   # tenant's own mailbox. Each unseen mail becomes a ticket event and is then marked seen.
