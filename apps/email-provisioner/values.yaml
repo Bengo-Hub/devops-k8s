@@ -3,7 +3,7 @@ fullnameOverride: email-provisioner
 replicaCount: 1
 image:
   repository: docker.io/codevertex/email-provisioner
-  tag: "140b4afa"
+  tag: "20fe725c"
   pullPolicy: Always
   pullSecrets:
     - name: registry-credentials
