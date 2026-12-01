@@ -237,7 +237,8 @@ spec:
           # image requires core server >=0.13.0, so v0.11.8 rejected every login
           # attempt with "Unsupported server version" despite the auth itself
           # working. Corrected to the real, current repo + latest tag.
-          image: stalwartlabs/stalwart:v0.16.16-alpine
+          # 2026-12-01: v0.16.27 first, the only version stalwart-migrate accepts as a v1 source.
+          image: stalwartlabs/stalwart:v0.16.27-alpine
           imagePullPolicy: IfNotPresent
           # Fixed 2026-08-10: without an explicit --config flag, this image's
           # entrypoint uses some undocumented default config path that is

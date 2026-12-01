@@ -1,0 +1,84 @@
+# Stalwart v0.16 -> v1 migration (cutover 2026-12-01, plan:
+# .claude/plans/stalwart-v1-upgrade-2026-12-01.md). Rehearsed twice on copies.
+# stalwart-migrate copies the v0.16 store (database stalwart_mail, never written by the
+# tool, which is the rollback) into the empty database stalwart_v1.
+# Keep the state PVC for 14 days: rollback path B needs it, and answers.toml in it holds
+# secrets in clear, so delete it (and this file) on day 14.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: stalwart-v1-config
+  namespace: email
+data:
+  # Source: the v0.16 store, same as /var/lib/stalwart/etc/config.toml but with the
+  # password taken from the environment instead of inline.
+  source.json: |
+    {"@type":"PostgreSql","timeout":15000,"useTls":false,"allowInvalidCerts":false,"poolMaxConnections":10,"poolRecyclingMethod":"fast","readReplicas":{},"host":"postgresql.infra.svc.cluster.local","port":5432,"database":"stalwart_mail","authUsername":"stalwart","authSecret":{"@type":"EnvironmentVariable","variableName":"POSTGRES_PASSWORD"},"options":null}
+  # Target: the v1 store. Also the v1 server's --config file.
+  config.json: |
+    {"@type":"PostgreSql","timeout":15000,"useTls":false,"allowInvalidCerts":false,"poolMaxConnections":10,"poolRecyclingMethod":"fast","readReplicas":{},"host":"postgresql.infra.svc.cluster.local","port":5432,"database":"stalwart_v1","authUsername":"stalwart","authSecret":{"@type":"EnvironmentVariable","variableName":"POSTGRES_PASSWORD"},"options":null}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: stalwart-migrate-state
+  namespace: email
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: stalwart-migrate
+  namespace: email
+  labels:
+    app: stalwart-migrate
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: stalwart-migrate
+  template:
+    metadata:
+      labels:
+        app: stalwart-migrate
+    spec:
+      securityContext:
+        runAsUser: 2000
+        runAsGroup: 2000
+        fsGroup: 2000
+        runAsNonRoot: true
+      containers:
+        - name: migrate
+          image: stalwartlabs/stalwart-migrate:1.0.9
+          command: ["sleep", "infinity"]
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: stalwart-mail
+                  key: postgres-password
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: "2"
+              memory: 1Gi
+          volumeMounts:
+            - name: cfg
+              mountPath: /etc/stalwart-v1
+            - name: state
+              mountPath: /var/lib/stalwart-migrate
+      volumes:
+        - name: cfg
+          configMap:
+            name: stalwart-v1-config
+        - name: state
+          persistentVolumeClaim:
+            claimName: stalwart-migrate-state
