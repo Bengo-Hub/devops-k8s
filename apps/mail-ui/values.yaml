@@ -67,13 +67,17 @@ env:
   # Reuses the existing stalwart-mail Secret directly (same one
   # email-provisioner already references) rather than duplicating the
   # credential into a second Secret.
+  # 2026-12-02: a dedicated service login, not admin@codevertexafrica.com. While the apps used
+  # admin@, a password change on admin@ from /admin was the account rewriting its own
+  # credential, which Stalwart v1 acknowledged without applying. admin@ is now an ordinary
+  # mailbox (still Admin role for the break-glass /admin login).
   - name: STALWART_ADMIN_EMAIL
-    value: "admin@codevertexafrica.com"
+    value: "svc-mail-admin@codevertexafrica.com"
   - name: STALWART_ADMIN_PASSWORD
     valueFrom:
       secretKeyRef:
         name: stalwart-mail
-        key: admin-password
+        key: service-admin-password
   # Must exactly match email-provisioner's own copy (apps/email-provisioner/
   # values.yaml) — verifies the setup-link HMAC it signs.
   - name: PROVISIONING_TOKEN_SECRET

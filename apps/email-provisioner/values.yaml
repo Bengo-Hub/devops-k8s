@@ -70,12 +70,13 @@ env:
     # broken since deploy, meaning every Stalwart API call this service ever
     # made would have failed auth even before the client.go rewrite fixed the
     # request shapes themselves.
-    value: "admin@codevertexafrica.com"
+    # 2026-12-02: the dedicated service login (see apps/mail-ui/values.yaml for why).
+    value: "svc-mail-admin@codevertexafrica.com"
   - name: STALWART_ADMIN_PASSWORD
     valueFrom:
       secretKeyRef:
         name: stalwart-mail
-        key: admin-password
+        key: service-admin-password
   # The Service is subscription-api (singular); the old "subscriptions-api" host never resolved,
   # unnoticed while nothing called it. The sending-limits reconciler (2026-12-01) reads plan limits here.
   - name: SUBSCRIPTION_BASE_URL
