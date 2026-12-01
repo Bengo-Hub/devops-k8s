@@ -41,6 +41,12 @@ data:
       hide-version: yes
       harden-glue: yes
       harden-dnssec-stripped: yes
+      # DNSSEC validation (2026-12-01): without a trust anchor unbound never validated, so
+      # Stalwart v1.2 warned "resolver cannot validate DNSSEC" and turned DANE off. The image's
+      # entrypoint writes the root key to var/root.key on every start. Stalwart's x:DnsResolver
+      # (stored in its database, not here) was switched to protocol "tcp" at the same time;
+      # with both, ReloadSettings reports no DNSSEC warning and DANE is on.
+      auto-trust-anchor-file: "/opt/unbound/etc/unbound/var/root.key"
       use-caps-for-id: yes
       prefetch: yes
       num-threads: 1
@@ -88,6 +94,9 @@ spec:
     metadata:
       labels:
         app: unbound-resolver
+      annotations:
+        # Bump when unbound.conf changes: it is mounted with subPath, so the pod must restart.
+        codevertex.io/config-version: "2026-12-01-dnssec"
     spec:
       containers:
         - name: unbound
