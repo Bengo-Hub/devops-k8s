@@ -16,7 +16,7 @@ replicaCount: 1
 image:
   # Note: image name is notifications-api (from build.sh APP_NAME)
   repository: docker.io/codevertex/notifications-api
-  tag: "626d6a1a"
+  tag: "082e556c"
   pullPolicy: Always
   pullSecrets:
     - name: registry-credentials
