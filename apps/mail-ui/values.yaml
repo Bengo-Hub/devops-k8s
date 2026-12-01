@@ -8,7 +8,7 @@ fullnameOverride: mail-ui
 # ============================================================================
 image:
   repository: docker.io/codevertex/mail-ui
-  tag: "03791856"
+  tag: "2df3b6e3"
   pullPolicy: Always
   pullSecrets:
     - name: registry-credentials
