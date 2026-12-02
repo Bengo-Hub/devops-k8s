@@ -14,7 +14,7 @@ startupDependencies:
 replicaCount: 1 # Optimized for resource-constrained environment
 image:
   repository: docker.io/codevertex/inventory-api
-  tag: "dc1d62f8"
+  tag: "b4b77e0c"
   pullPolicy: Always
   pullSecrets:
     - name: registry-credentials
