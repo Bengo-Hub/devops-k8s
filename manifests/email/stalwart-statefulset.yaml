@@ -267,10 +267,21 @@ spec:
             - name: v1-config
               mountPath: /etc/stalwart-v1
               readOnly: true
+            # 2026-12-02: x:Certificate reads mx1's cert and key from these files (File
+            # references), so cert-manager renewals reach Stalwart. Before this the cert was a
+            # pasted copy that would have expired on 2027-01-08 while the Secret renewed.
+            # stalwart-cert-restart.yaml restarts the pod once after each renewal.
+            - name: mx1-tls
+              mountPath: /etc/stalwart-tls/mx1
+              readOnly: true
       volumes:
         - name: v1-config
           configMap:
             name: stalwart-v1-config
+        - name: mx1-tls
+          secret:
+            secretName: stalwart-mx1-tls
+            defaultMode: 0444
   volumeClaimTemplates:
     - metadata:
         name: data
