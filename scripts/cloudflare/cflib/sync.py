@@ -15,7 +15,9 @@ from cflib.cloudflare import create_record, norm_txt, update_record
 
 # SPF and DMARC are singular per name (a second v=spf1 or v=DMARC1 TXT record at the same name is
 # a PermError for receivers), so they are corrected in place; other TXT values may coexist.
-SINGULAR_TXT_PREFIXES = ("v=spf1", "v=dmarc1")
+# MTA-STS (RFC 8461 3.1: more than one v=STSv1 record means no policy) and TLS-RPT (RFC 8460 3)
+# are singular the same way, so a new policy id replaces the old record instead of adding one.
+SINGULAR_TXT_PREFIXES = ("v=spf1", "v=dmarc1", "v=stsv1", "v=tlsrptv1")
 
 
 def _fqdn(apex, name):
