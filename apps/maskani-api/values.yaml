@@ -16,7 +16,7 @@ startupDependencies:
 replicaCount: 2
 image:
   repository: docker.io/codevertex/maskani-api
-  tag: "785229bf" # set by CI on first successful build
+  tag: "8f5b78ec" # set by CI on first successful build
   pullPolicy: Always
   pullSecrets:
     - name: registry-credentials
