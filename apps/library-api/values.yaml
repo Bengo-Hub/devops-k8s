@@ -14,7 +14,7 @@ startupDependencies:
 replicaCount: 2 # HA: min 2 replicas + PDB to avoid rollout/drain 503s
 image:
   repository: docker.io/codevertex/library-api
-  tag: "dd6dfa1b"
+  tag: "0c37f660"
   pullPolicy: Always
   pullSecrets:
     - name: registry-credentials
