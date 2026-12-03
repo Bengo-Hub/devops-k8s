@@ -24,8 +24,14 @@ image:
   pullSecrets:
     - name: registry-credentials
 replicaCount: 2
+# Each pod runs at most 3 media jobs (ffmpeg); a third pod adds 3 render slots when renders keep
+# the pods busy. Capped at 3 so the worst case stays near a third of the single node (2026-12-04).
 autoscaling:
-  enabled: false
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 3
+  targetCPUUtilizationPercentage: 70
+  targetMemoryUtilizationPercentage: 80
 service:
   type: ClusterIP
   port: 4001
@@ -159,12 +165,15 @@ terminationGracePeriodSeconds: 1920
 resources:
   # Video renders run ffmpeg in the pod (up to 3 jobs each): 512Mi was OOM-killed mid-render on
   # 2026-11-24, so the limit leaves room for a 1080p compose.
+  # 2026-12-04 capacity review: three renders shared 0.5 CPU, so a busy hour crawled and risked
+  # an OOM. The request reflects a render load so the scheduler accounts for it; the limit fits
+  # three 1080p composes. Worst case with 3 pods: 4.5 cores and 9 GiB.
   requests:
-    cpu: 25m
-    memory: 256Mi
+    cpu: 250m
+    memory: 768Mi
   limits:
-    cpu: 500m
-    memory: 1536Mi
+    cpu: 1500m
+    memory: 3Gi
 healthCheck:
   enabled: true
   startup:
