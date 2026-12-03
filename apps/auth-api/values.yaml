@@ -77,6 +77,11 @@ env:
     value: production
   - name: HTTP_PORT
     value: "4000"
+  # Roles of people a tenant serves, not staff (internal/memberkind). The code default plus the
+  # roles the services flag as customer in their role push: maskani portal roles and TruLoad
+  # transporter roles (the unused-roles report's customer_mismatches, 2026-12-03).
+  - name: CUSTOMER_ROLES
+    value: "customer,member,student,parent,client,isp_customer,library_member,guest,patient,maskani_guard,maskani_occupant,maskani_owner,maskani_vendor,truload_transporter_admin,truload_transporter_manager,truload_transporter_viewer"
   # Frontend UI URL for OAuth redirects
   - name: AUTH_UI_URL
     value: "https://accounts.codevertexafrica.com"
