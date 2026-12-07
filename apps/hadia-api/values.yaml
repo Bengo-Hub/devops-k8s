@@ -146,6 +146,14 @@ env:
     value: "http://subscription-api.subscriptions.svc.cluster.local:4000"
   - name: TICKETING_SERVICE_URL
     value: "http://ticketing-api.ticketing.svc.cluster.local:4009"
+  # Owners into MarketFlow as customers (owner approved 7 December 2026: dry run first, then the
+  # real run after the counts are checked). Uses INTERNAL_SERVICE_KEY.
+  - name: MARKETFLOW_SERVICE_URL
+    value: "http://marketflow-api.marketflow.svc.cluster.local:4000"
+  - name: OWNER_CRM_SYNC_ENABLED
+    value: "true"
+  - name: OWNER_CRM_SYNC_DRY_RUN
+    value: "true"
   - name: INTERNAL_SERVICE_KEY
     valueFrom:
       secretKeyRef:
