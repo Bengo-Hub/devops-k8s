@@ -14,7 +14,7 @@ startupDependencies:
 replicaCount: 1
 image:
   repository: docker.io/codevertex/ticketing-api
-  tag: "af2819f6"
+  tag: "374ec955"
   pullPolicy: Always
   pullSecrets:
     - name: registry-credentials
