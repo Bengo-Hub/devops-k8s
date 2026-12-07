@@ -153,7 +153,7 @@ env:
   - name: OWNER_CRM_SYNC_ENABLED
     value: "true"
   - name: OWNER_CRM_SYNC_DRY_RUN
-    value: "true"
+    value: "false" # dry run checked (11 of 13 owners); real run approved 7 December 2026
   - name: INTERNAL_SERVICE_KEY
     valueFrom:
       secretKeyRef:
