@@ -35,7 +35,7 @@ spec:
         - name: registry-credentials
       containers:
         - name: worker
-          image: docker.io/codevertex/ticketing-api:af2819f6
+          image: docker.io/codevertex/ticketing-api:374ec955
           imagePullPolicy: IfNotPresent
           command: ["/app/ticketing-worker"]
           env:
