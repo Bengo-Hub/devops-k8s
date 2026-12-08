@@ -13,7 +13,9 @@
 #   Logistics telemetry_points: DELETE after 90 days (captured_at)
 #   MarketFlow chat_sessions:   DELETE after 90 days without activity
 #   Audit log tables:           DELETE after 30 days, every database (owner decision
-#                               2026-11-06, truload and kuraweigh included)
+#                               2026-11-06, truload and kuraweigh included), except
+#                               hadia, whose hash-chained audit log has its own
+#                               retention job that keeps the chain intact (2026-12-08)
 #   auth sessions:              expired or revoked (safety net)
 #
 # NOTE: outbox status filters use UPPER(status) because shared-events writes
@@ -150,7 +152,14 @@ spec:
                   # occurred_at, not created_at, and the old fixed SQL failed on
                   # both every night; the old DB list also missed six databases.
                   # ─────────────────────────────────────────────────────────
+                  # Databases whose audit log is a hash chain with its own retention job, which
+                  # moves the chain's anchor in the same transaction as each delete. Deleting
+                  # their rows here breaks the chain (hadia, 2026-12-08: the case "Audit trail
+                  # check failed (link)" opened the morning after its first rows turned 30 days
+                  # old). Hadia's job (hadia:audit-retention) applies its own period instead.
+                  SELF_MANAGED_AUDIT_DBS=" hadia "
                   for DB in $DBS; do
+                    case "$SELF_MANAGED_AUDIT_DBS" in *" $DB "*) echo ""; echo "[$DB] audit logs: kept for the service's own chained retention, skipped"; continue;; esac
                     TABLES=$(psql $CONN_OPTS -d "$DB" -At -c "SELECT table_name FROM information_schema.tables WHERE table_schema = current_schema() AND table_type = 'BASE TABLE' AND (table_name = 'audit_logs' OR table_name LIKE '%\_audit\_logs' OR table_name = 'payslip_audits') ORDER BY 1" 2>/dev/null)
                     for T in $TABLES; do
                       COL=""
