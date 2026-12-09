@@ -15,7 +15,7 @@ startupDependencies:
 replicaCount: 1
 image:
   repository: docker.io/codevertex/subscriptions-api
-  tag: "c0dabddc"
+  tag: "698bdaf7"
   pullPolicy: Always
   pullSecrets:
     - name: registry-credentials
