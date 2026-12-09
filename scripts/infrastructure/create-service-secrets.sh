@@ -328,6 +328,25 @@ if [[ "${SERVICE_NAME}" == "codevertex-website" ]]; then
     fi
 fi
 
+# LICENCE_SIGNING_KEY — subscriptions-api's Ed25519 seed (base64 of 32 bytes) that signs the
+# offline edition's licences. Edge builds embed the matching public key, so it must never rotate
+# by accident: a new key would make every installed licence fail to verify. Read-existing-first;
+# a planned rotation adds a new key id rather than replacing this one.
+APP_LICENCE_SIGNING_KEY=""
+if [[ "${SERVICE_NAME}" == "subscriptions-api" ]]; then
+    EXISTING_LSK=$(kubectl get secret "${SECRET_NAME}" -n "${NAMESPACE}" -o jsonpath="{.data.LICENCE_SIGNING_KEY}" 2>/dev/null | base64 -d || echo "")
+    if [[ -n "${LICENCE_SIGNING_KEY:-}" ]]; then
+        APP_LICENCE_SIGNING_KEY="$LICENCE_SIGNING_KEY"
+        log_info "Using provided LICENCE_SIGNING_KEY from environment"
+    elif [[ -n "${EXISTING_LSK:-}" ]]; then
+        APP_LICENCE_SIGNING_KEY="$EXISTING_LSK"
+        log_info "Retrieved existing LICENCE_SIGNING_KEY from cluster (preserved)"
+    else
+        APP_LICENCE_SIGNING_KEY=$(openssl rand -base64 32)
+        log_info "Generated new LICENCE_SIGNING_KEY for subscriptions-api"
+    fi
+fi
+
 # INTERNAL_SERVICE_KEY — the SHARED platform service-to-service key (all services use the SAME
 # value; treasury/auth/subscriptions validate it). library-api needs it to call treasury for
 # membership-fee / fine / e-book payment intents. mail-ui needs it to call auth-api's S2S MFA
@@ -470,6 +489,10 @@ fi
 # codevertex-website: include the stable session signing key (see above).
 if [[ -n "${APP_SESSION_SECRET}" ]]; then
     secret_literals+=("--from-literal=SESSION_SECRET=${APP_SESSION_SECRET}")
+fi
+# subscriptions-api: include the stable licence signing key (see above).
+if [[ -n "${APP_LICENCE_SIGNING_KEY}" ]]; then
+    secret_literals+=("--from-literal=LICENCE_SIGNING_KEY=${APP_LICENCE_SIGNING_KEY}")
 fi
 
 # ---------------------------------------------------------------------------------------------
