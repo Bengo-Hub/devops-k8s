@@ -9,7 +9,7 @@ fullnameOverride: codevertex-website
 # ============================================================================
 image:
   repository: docker.io/codevertex/codevertex-website
-  tag: "dbc6d126"
+  tag: "4a8b145b"
   pullPolicy: Always
   pullSecrets:
     - name: registry-credentials
