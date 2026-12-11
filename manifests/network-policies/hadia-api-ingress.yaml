@@ -1,8 +1,9 @@
 # hadia-api ingress policy. Consumers mapped from values.yaml and config.go defaults
 # (feedback_network_policy_consumer_mapping): public traffic arrives through ingress-nginx;
 # hadia-ui's server components call it in-cluster from the hadia namespace; auth-api collects
-# /api/v1/s2s/tenant-export for SSO tenant backups. No other service calls hadia-api today; add a
-# namespace here when one does.
+# /api/v1/s2s/tenant-export for SSO tenant backups; marketflow-ai (its pods only) calls
+# /api/v1/s2s/owner-assist for owner checks in Vera's chat (owner, 11 December 2026). Add a
+# namespace here when another service calls hadia-api.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -25,6 +26,12 @@ spec:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: hadia
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: marketflow
+          podSelector:
+            matchLabels:
+              app: marketflow-ai
       ports:
         - protocol: TCP
           port: 4000
