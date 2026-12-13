@@ -151,6 +151,10 @@ env:
     value: "http://marketflow-crawler.marketflow.svc.cluster.local:4010"
   - name: TAX_WATCH_AI_URL
     value: "http://marketflow-ai.marketflow.svc.cluster.local:4001"
+  # Statement and receipt photos (cash control C36): marketflow-ai's document reader. The key
+  # falls back to INTERNAL_SERVICE_KEY; scanned PDFs and failures stay for manual entry.
+  - name: STATEMENT_EXTRACT_URL
+    value: "http://marketflow-ai.marketflow.svc.cluster.local:4001"
   # Pre-shared key for trusted backend-to-backend calls (all services use INTERNAL_SERVICE_KEY).
   - name: INTERNAL_SERVICE_KEY
     valueFrom:
