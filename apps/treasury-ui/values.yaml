@@ -4,7 +4,7 @@ replicaCount: 2
 minReadySeconds: 30
 image:
   repository: docker.io/codevertex/treasury-ui
-  tag: "6a7b9372"
+  tag: "0ea02a78"
   pullPolicy: Always
   pullSecrets:
     - name: registry-credentials
