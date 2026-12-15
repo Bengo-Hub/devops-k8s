@@ -2,7 +2,7 @@ nameOverride: truload-backend
 fullnameOverride: truload-backend
 image:
   repository: docker.io/codevertex/truload-backend
-  tag: "427b3b5e"
+  tag: "93f6dbae"
   pullPolicy: Always
   pullSecrets:
     - name: registry-credentials
