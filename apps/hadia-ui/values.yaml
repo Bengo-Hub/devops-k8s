@@ -9,7 +9,7 @@ replicaCount: 2
 minReadySeconds: 20
 image:
   repository: docker.io/codevertex/hadia-ui
-  tag: "a324b60a" # replaced by CI on the first build
+  tag: "4b6e2a5c" # replaced by CI on the first build
   pullPolicy: Always
   pullSecrets:
     - name: registry-credentials
