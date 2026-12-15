@@ -4,7 +4,7 @@ replicaCount: 2
 minReadySeconds: 30
 image:
   repository: docker.io/codevertex/inventory-ui
-  tag: "1b74c4ed"
+  tag: "b92f2acf"
   pullPolicy: Always
   pullSecrets:
     - name: registry-credentials
