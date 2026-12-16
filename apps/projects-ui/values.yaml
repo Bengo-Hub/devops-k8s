@@ -4,7 +4,7 @@ replicaCount: 2
 minReadySeconds: 30
 image:
   repository: docker.io/codevertex/projects-ui
-  tag: "6eaba940"
+  tag: "0a27f19e"
   pullPolicy: Always
   pullSecrets:
     - name: registry-credentials
