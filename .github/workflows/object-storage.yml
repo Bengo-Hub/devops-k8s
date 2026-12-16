@@ -7,7 +7,8 @@ name: Object Storage (Cloudflare R2)
 #            CF_R2_* repository secrets into manifests/sealed-secrets/<ns>/object-storage.sealedsecret.yaml,
 #            commits and pushes, then waits for the controller to sync. Values only pass through
 #            env vars and pipes and are never printed; nothing writes the live Secrets directly.
-# Both steps are idempotent. Run manually; it changes production.
+# Both steps are idempotent. Run manually; they change production.
+#   report   reads each bucket's location, jurisdiction and stored size. It changes nothing.
 
 on:
   workflow_dispatch:
@@ -16,7 +17,7 @@ on:
         description: 'What to do'
         required: true
         type: choice
-        options: [buckets, secrets, all]
+        options: [buckets, secrets, all, report]
         default: all
       namespaces:
         description: 'Namespaces that get the object-storage Secret'
@@ -57,6 +58,33 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  report:
+    if: inputs.action == 'report'
+    runs-on: ubuntu-latest
+    env:
+      CF_ACCOUNT_ID: ${{ secrets.CF_R2_ACCOUNT_ID }}
+      CF_R2_TOKEN: ${{ secrets.CF_R2_API_TOKEN }}
+      PUBLIC_BUCKET: ${{ inputs.public_bucket }}
+      PRIVATE_BUCKET: ${{ inputs.private_bucket }}
+    steps:
+      - name: Location and size of each bucket
+        run: |
+          set -euo pipefail
+          for b in "$PUBLIC_BUCKET" "$PRIVATE_BUCKET"; do
+            url="https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/r2/buckets/${b}"
+            code=$(curl -sS -o /tmp/bucket.json -w '%{http_code}' "$url" -H "Authorization: Bearer ${CF_R2_TOKEN}")
+            if [ "$code" != "200" ]; then
+              echo "::error::reading $b failed (HTTP $code)"; jq -c '.errors' /tmp/bucket.json || true; exit 1
+            fi
+            jq -c '.result | {name, location, jurisdiction, storage_class, creation_date}' /tmp/bucket.json
+            code=$(curl -sS -o /tmp/usage.json -w '%{http_code}' "${url}/usage" -H "Authorization: Bearer ${CF_R2_TOKEN}")
+            if [ "$code" = "200" ]; then
+              jq -c '.result | {payloadSize, metadataSize, objectCount, uploadCount}' /tmp/usage.json
+            else
+              echo "::warning::size of $b not read (HTTP $code)"
+            fi
+          done
+
   buckets:
     if: inputs.action == 'buckets' || inputs.action == 'all'
     runs-on: ubuntu-latest
