@@ -102,10 +102,11 @@ healthCheck:
 # RESOURCE LIMITS AND REQUESTS
 # Prisma CLI + engine + Next.js runtime needs at least 512Mi
 # ============================================================================
+# Memory request follows the VPA recommendation (about 285Mi, read 2026-12-16).
 resources:
   requests:
     cpu: 25m
-    memory: 256Mi
+    memory: 320Mi
   limits:
     cpu: 500m
     memory: 768Mi
