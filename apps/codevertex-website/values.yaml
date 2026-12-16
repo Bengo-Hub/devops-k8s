@@ -120,6 +120,8 @@ ingress:
     cert-manager.io/cluster-issuer: letsencrypt-prod
     nginx.ingress.kubernetes.io/ssl-redirect: "true"
     nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+    # A long course is imported as one file of more than 1 MB
+    nginx.ingress.kubernetes.io/proxy-body-size: "8m"
     # Cache static assets at ingress level
     nginx.ingress.kubernetes.io/proxy-buffering: "on"
   hosts:
