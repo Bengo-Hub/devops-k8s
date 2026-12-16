@@ -17,7 +17,7 @@ startupDependencies:
 # ============================================================================
 image:
   repository: docker.io/codevertex/ordering-backend
-  tag: "3ebf07c8"
+  tag: "af6a8152"
   pullPolicy: Always
   pullSecrets:
     - name: registry-credentials
