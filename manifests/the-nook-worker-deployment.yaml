@@ -38,7 +38,7 @@ spec:
         - name: registry-credentials
       containers:
         - name: worker
-          image: docker.io/codevertex/the-nook:pending
+          image: docker.io/codevertex/the-nook:d4f05f20
           imagePullPolicy: IfNotPresent
           command: ["node", "dist/worker.mjs"]
           env:
@@ -49,14 +49,14 @@ spec:
             - name: DATABASE_POOL_MAX
               value: "4"
             - name: DATABASE_URL
-              valueFrom: { secretKeyRef: { name: the-nook-secrets, key: DATABASE_URL } }
+              valueFrom: {secretKeyRef: {name: the-nook-secrets, key: DATABASE_URL}}
             - name: APP_ENCRYPTION_KEY
-              valueFrom: { secretKeyRef: { name: the-nook-secrets, key: APP_ENCRYPTION_KEY } }
+              valueFrom: {secretKeyRef: {name: the-nook-secrets, key: APP_ENCRYPTION_KEY}}
             - name: BETTER_AUTH_SECRET
-              valueFrom: { secretKeyRef: { name: the-nook-secrets, key: BETTER_AUTH_SECRET } }
+              valueFrom: {secretKeyRef: {name: the-nook-secrets, key: BETTER_AUTH_SECRET}}
           securityContext:
             allowPrivilegeEscalation: false
-            capabilities: { drop: ["ALL"] }
+            capabilities: {drop: ["ALL"]}
           resources:
-            requests: { cpu: 20m, memory: 96Mi }
-            limits: { cpu: 300m, memory: 256Mi }
+            requests: {cpu: 20m, memory: 96Mi}
+            limits: {cpu: 300m, memory: 256Mi}
