@@ -1,6 +1,6 @@
 image:
   repository: docker.io/codevertex/truload-frontend
-  tag: "467a0a4b"
+  tag: "5f636221"
   pullPolicy: Always
   pullSecrets:
     - name: registry-credentials
