@@ -10,7 +10,7 @@ podAnnotations:
   restartedAt: "2026-09-11T06-30-00Z"
 image:
   repository: docker.io/codevertex/cafe-website
-  tag: "f6582f8e"
+  tag: "0fada510"
   pullPolicy: Always
   pullSecrets:
     - name: registry-credentials
