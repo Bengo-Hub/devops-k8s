@@ -4,7 +4,7 @@
 Usage:
     CF_API_TOKEN=<token> ./sync-zone.py <domain> [--action records|proxied] [--mode list|plan|apply]
 
-  <domain>   a zone in zones/__init__.py (codevertexafrica.com, hadiafrica.com)
+  <domain>   a zone in zones/__init__.py (codevertexafrica.com, hadiafrica.com, thenookbusia.com)
   --action   records (default): create missing records, correct mismatched owned content
              proxied: set proxied=true on the zone's PROXIED_HOSTS
   --mode     plan (default): print what would change, change nothing

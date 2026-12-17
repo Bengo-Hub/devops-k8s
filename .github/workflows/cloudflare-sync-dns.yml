@@ -10,6 +10,7 @@ on:
         options:
           - codevertexafrica.com
           - hadiafrica.com
+          - thenookbusia.com
       action:
         description: 'records: create missing and correct owned records; proxied: flip listed hosts to proxied'
         required: false
