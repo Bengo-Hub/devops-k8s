@@ -1,10 +1,15 @@
 """thenookbusia.com: The Nook Busia BnB (client domain, zone in the same Cloudflare account).
 
 Mail is hosted on our Stalwart server (domain added 2026-12-17 through email-provisioner). The zone has
-one sender, so SPF allows the MX only. Web hosts are added here when the site is deployed.
+one sender, so SPF allows the MX only. The client uses thenookbusia@gmail.com for now (owner,
+2026-12-17), so nothing sends from this domain yet; the mail records stay, which also stops others
+from sending in its name.
+
+The web hosts serve the-nook (apps/the-nook) through the cluster ingress. They are DNS-only so
+cert-manager can issue the certificate.
 """
 
-from cflib.cluster import ORIGIN  # noqa: F401  sync_records reads zmod.ORIGIN
+from cflib.cluster import ORIGIN
 
 ZONE_NAME = "thenookbusia.com"
 APEX = ZONE_NAME
@@ -26,8 +31,13 @@ DKIM = {
 }
 
 
+WEB_HOSTS = ["@", "www"]
+
+
 def desired_records():
-    recs = [
+    recs = [{"type": "A", "name": h, "content": ORIGIN, "proxied": False,
+             "comment": "the-nook (scripts/cloudflare/zones/thenookbusia.py)"} for h in WEB_HOSTS]
+    recs += [
         {"type": "MX", "name": "@", "content": "mx1.codevertexafrica.com", "priority": 10},
         {"type": "TXT", "name": "@", "content": '"v=spf1 mx -all"'},
         # Quarantine first. Move to p=reject after two clean weeks of reports.

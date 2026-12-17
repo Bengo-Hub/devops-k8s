@@ -1,0 +1,22 @@
+# The Nook is a client site on its own: only the public ingress may reach it, on the web port.
+# The worker listens on nothing. Certificate checks use cert-manager's own short-lived pods, which
+# this policy leaves alone.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: the-nook-ingress
+  namespace: the-nook
+spec:
+  podSelector:
+    matchLabels:
+      app: the-nook
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+      ports:
+        - protocol: TCP
+          port: 3000

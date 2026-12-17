@@ -1,0 +1,114 @@
+# the-nook: The Nook Busia BnB website, booking engine and management panel (namespace the-nook).
+# A client site that stands alone: own namespace, database, logins and secrets. It calls no other
+# service here (no SSO, treasury, notifications, Redis or NATS) and none may call it.
+# The background worker is manifests/the-nook-worker-deployment.yaml, same image.
+nameOverride: the-nook
+fullnameOverride: the-nook
+startupDependencies:
+  - name: postgresql
+    tcp: postgresql.infra.svc.cluster.local:5432
+# One pod: photos sit on a ReadWriteOnce disk and page caches are kept per pod. A rollout starts the
+# new pod before the old one stops.
+replicaCount: 1
+minReadySeconds: 10
+image:
+  repository: docker.io/codevertex/the-nook
+  tag: "pending" # set by CI on the first successful build; never edited by hand
+  pullPolicy: IfNotPresent
+  pullSecrets:
+    - name: registry-credentials
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 3000
+# The image runs pending migrations before the site starts. To go back to an older image after a
+# migration, add RUN_MIGRATIONS=false to env, because an older image refuses a newer history.
+migrations:
+  enabled: false
+seed:
+  enabled: false
+healthCheck:
+  enabled: true
+  startup:
+    httpGet:
+      path: /api/health
+      port: http
+    periodSeconds: 5
+    failureThreshold: 36
+  readiness:
+    httpGet:
+      path: /api/health?db=1
+      port: http
+    periodSeconds: 10
+    timeoutSeconds: 6
+    failureThreshold: 3
+  liveness:
+    httpGet:
+      path: /api/health
+      port: http
+    periodSeconds: 20
+    timeoutSeconds: 5
+    failureThreshold: 3
+strategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxSurge: 1
+    maxUnavailable: 0
+# The image's "nextjs" user.
+securityContext:
+  runAsUser: 1001
+  runAsGroup: 1001
+  fsGroup: 1001
+  runAsNonRoot: true
+env:
+  - name: SITE_URL
+    value: "https://thenookbusia.com"
+  # Listed in search engines from launch (owner, 17 December 2026).
+  - name: ALLOW_INDEXING
+    value: "true"
+  - name: STORAGE_DIR
+    value: /data/files
+  - name: DATABASE_POOL_MAX
+    value: "8"
+# DATABASE_URL (rows only), MIGRATION_DATABASE_URL (owns the tables), APP_ENCRYPTION_KEY,
+# BETTER_AUTH_SECRET. Sealed in manifests/sealed-secrets/the-nook.
+envFromSecret: the-nook-secrets
+resources:
+  requests:
+    cpu: 50m
+    memory: 256Mi
+  limits:
+    cpu: 1000m
+    memory: 640Mi
+autoscaling:
+  enabled: false
+verticalPodAutoscaling:
+  enabled: false
+monitoring:
+  enabled: false
+persistence:
+  enabled: true
+  accessMode: ReadWriteOnce
+  size: 5Gi
+  mountPath: /data/files
+ingress:
+  enabled: true
+  ingressClassName: nginx
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+    # Photo uploads from the panel.
+    nginx.ingress.kubernetes.io/proxy-body-size: "12m"
+    # www answers with a permanent redirect to the main address (needs www in the TLS hosts).
+    nginx.ingress.kubernetes.io/from-to-www-redirect: "true"
+  hosts:
+    - host: thenookbusia.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - hosts:
+        - thenookbusia.com
+        - www.thenookbusia.com
+      secretName: the-nook-tls

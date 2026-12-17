@@ -1,0 +1,62 @@
+# The Nook's background worker: payment and refund checks, messages, scheduled jobs. Same image as
+# apps/the-nook, started with "node dist/worker.mjs". the-nook's build.sh moves the image on each
+# release (update_plain_manifest_image). Migrations are run by the site, not here: until a new
+# column exists the worker's round fails, waits longer each time (2 minutes at most) and tries again.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: the-nook-worker
+  namespace: the-nook
+  labels:
+    app: the-nook-worker
+    component: worker
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: the-nook-worker
+  template:
+    metadata:
+      labels:
+        app: the-nook-worker
+        component: worker
+    spec:
+      # Work in hand gets time to finish; the worker itself allows 20 seconds.
+      terminationGracePeriodSeconds: 45
+      automountServiceAccountToken: false
+      securityContext:
+        runAsUser: 1001
+        runAsGroup: 1001
+        runAsNonRoot: true
+      imagePullSecrets:
+        - name: registry-credentials
+      containers:
+        - name: worker
+          image: docker.io/codevertex/the-nook:pending
+          imagePullPolicy: IfNotPresent
+          command: ["node", "dist/worker.mjs"]
+          env:
+            - name: SITE_URL
+              value: "https://thenookbusia.com"
+            - name: ALLOW_INDEXING
+              value: "true"
+            - name: DATABASE_POOL_MAX
+              value: "4"
+            - name: DATABASE_URL
+              valueFrom: { secretKeyRef: { name: the-nook-secrets, key: DATABASE_URL } }
+            - name: APP_ENCRYPTION_KEY
+              valueFrom: { secretKeyRef: { name: the-nook-secrets, key: APP_ENCRYPTION_KEY } }
+            - name: BETTER_AUTH_SECRET
+              valueFrom: { secretKeyRef: { name: the-nook-secrets, key: BETTER_AUTH_SECRET } }
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: ["ALL"] }
+          resources:
+            requests: { cpu: 20m, memory: 96Mi }
+            limits: { cpu: 300m, memory: 256Mi }
