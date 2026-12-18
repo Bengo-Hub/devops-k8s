@@ -1,0 +1,62 @@
+# Nightly copy of The Nook's uploaded photos and receipts to Cloudflare R2. The database is already in
+# the platform backup (infra/postgresql-backup). A copy, not a mirror: a file deleted by mistake stays
+# in the backup. Restore: rclone copy r2:<bucket>/the-nook/files /data/files (see the-nook/docs/go-live.md).
+# Needs the sealed secret the-nook-backup-r2 (R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_S3_ENDPOINT).
+# Until it exists the job's pod waits on the missing secret and nothing else is affected.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: the-nook-files-backup
+  namespace: the-nook
+spec:
+  schedule: "45 20 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: 1800
+      backoffLimit: 2
+      template:
+        spec:
+          restartPolicy: OnFailure
+          securityContext:
+            runAsUser: 1001
+            runAsGroup: 1001
+            runAsNonRoot: true
+          containers:
+            - name: copy
+              image: rclone/rclone:1.67
+              args: ["copy", "/data/files", "r2:$(R2_BUCKET)/the-nook/files", "--checksum", "--transfers", "2", "--stats-one-line", "-v"]
+              env:
+                - name: R2_BUCKET
+                  value: codevertex-platform-backups
+                - name: RCLONE_CONFIG_R2_TYPE
+                  value: s3
+                - name: RCLONE_CONFIG_R2_PROVIDER
+                  value: Cloudflare
+                - name: RCLONE_CONFIG_R2_ACCESS_KEY_ID
+                  valueFrom: {secretKeyRef: {name: the-nook-backup-r2, key: R2_ACCESS_KEY_ID}}
+                - name: RCLONE_CONFIG_R2_SECRET_ACCESS_KEY
+                  valueFrom: {secretKeyRef: {name: the-nook-backup-r2, key: R2_SECRET_ACCESS_KEY}}
+                - name: RCLONE_CONFIG_R2_ENDPOINT
+                  valueFrom: {secretKeyRef: {name: the-nook-backup-r2, key: R2_S3_ENDPOINT}}
+                - name: RCLONE_CACHE_DIR
+                  value: /tmp
+                - name: HOME
+                  value: /tmp
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: {drop: ["ALL"]}
+              resources:
+                requests: {cpu: 20m, memory: 64Mi}
+                limits: {cpu: 300m, memory: 256Mi}
+              volumeMounts:
+                - {name: media, mountPath: /data/files, readOnly: true}
+                - {name: tmp, mountPath: /tmp}
+          volumes:
+            - name: media
+              persistentVolumeClaim: {claimName: the-nook-media, readOnly: true}
+            - name: tmp
+              emptyDir: {}
