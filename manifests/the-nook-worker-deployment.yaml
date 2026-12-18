@@ -54,6 +54,12 @@ spec:
               valueFrom: {secretKeyRef: {name: the-nook-secrets, key: APP_ENCRYPTION_KEY}}
             - name: BETTER_AUTH_SECRET
               valueFrom: {secretKeyRef: {name: the-nook-secrets, key: BETTER_AUTH_SECRET}}
+            - name: CODEVERTEX_TENANT_ID
+              value: "83b580e7-44e1-471a-9854-7c163022ac4d"
+            - name: CODEVERTEX_NOTIFICATIONS_URL
+              value: "https://notificationsapi.codevertexafrica.com"
+            - name: CODEVERTEX_API_KEY
+              valueFrom: {secretKeyRef: {name: the-nook-secrets, key: CODEVERTEX_API_KEY}}
           securityContext:
             allowPrivilegeEscalation: false
             capabilities: {drop: ["ALL"]}

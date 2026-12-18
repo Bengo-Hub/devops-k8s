@@ -70,8 +70,20 @@ env:
     value: /data/files
   - name: DATABASE_POOL_MAX
     value: "8"
+  # Codevertex connection (owner, 19 December 2026): tenant the-nook, sign-in client the-nook-panel.
+  # The client secret and the messages key are sealed in the-nook-secrets.
+  - name: CODEVERTEX_SSO_URL
+    value: "https://sso.codevertexafrica.com"
+  - name: CODEVERTEX_SSO_CLIENT_ID
+    value: "the-nook-panel"
+  - name: CODEVERTEX_TENANT
+    value: "the-nook"
+  - name: CODEVERTEX_TENANT_ID
+    value: "83b580e7-44e1-471a-9854-7c163022ac4d"
+  - name: CODEVERTEX_NOTIFICATIONS_URL
+    value: "https://notificationsapi.codevertexafrica.com"
 # DATABASE_URL (rows only), MIGRATION_DATABASE_URL (owns the tables), APP_ENCRYPTION_KEY,
-# BETTER_AUTH_SECRET. Sealed in manifests/sealed-secrets/the-nook.
+# BETTER_AUTH_SECRET, CODEVERTEX_SSO_CLIENT_SECRET, CODEVERTEX_API_KEY. Sealed in manifests/sealed-secrets/the-nook.
 envFromSecret: the-nook-secrets
 resources:
   requests:
