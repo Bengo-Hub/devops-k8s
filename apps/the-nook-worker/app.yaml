@@ -10,7 +10,7 @@ spec:
     targetRevision: main
     path: manifests
     directory:
-      include: "the-nook-worker-deployment.yaml"
+      include: "{the-nook-worker-deployment.yaml,the-nook-files-backup-cronjob.yaml}"
   destination:
     server: https://kubernetes.default.svc
     namespace: the-nook

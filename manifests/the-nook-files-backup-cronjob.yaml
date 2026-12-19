@@ -1,8 +1,8 @@
 # Nightly copy of The Nook's uploaded photos and receipts to Cloudflare R2. The database is already in
 # the platform backup (infra/postgresql-backup). A copy, not a mirror: a file deleted by mistake stays
 # in the backup. Restore: rclone copy r2:<bucket>/the-nook/files /data/files (see the-nook/docs/go-live.md).
-# Needs the sealed secret the-nook-backup-r2 (R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_S3_ENDPOINT).
-# Until it exists the job's pod waits on the missing secret and nothing else is affected.
+# Reads the sealed secret the-nook-backup-r2 (R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_S3_ENDPOINT),
+# in manifests/sealed-secrets/the-nook. Synced by apps/the-nook-worker.
 apiVersion: batch/v1
 kind: CronJob
 metadata:
