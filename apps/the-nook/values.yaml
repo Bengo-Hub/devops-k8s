@@ -74,6 +74,8 @@ env:
   # The client secret and the messages key are sealed in the-nook-secrets.
   - name: CODEVERTEX_SSO_URL
     value: "https://sso.codevertexafrica.com"
+  - name: CODEVERTEX_ACCOUNTS_URL
+    value: "https://accounts.codevertexafrica.com"
   - name: CODEVERTEX_SSO_CLIENT_ID
     value: "the-nook-panel"
   - name: CODEVERTEX_TENANT
