@@ -14,7 +14,7 @@ startupDependencies:
 replicaCount: 1 # Optimized for resource-constrained environment
 image:
   repository: docker.io/codevertex/treasury-api
-  tag: "e58afdf3"
+  tag: "1bc058a0"
   pullPolicy: Always
   pullSecrets:
     - name: registry-credentials
