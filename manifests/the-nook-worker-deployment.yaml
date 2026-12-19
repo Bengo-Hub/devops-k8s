@@ -38,7 +38,7 @@ spec:
         - name: registry-credentials
       containers:
         - name: worker
-          image: docker.io/codevertex/the-nook:29e31c71
+          image: docker.io/codevertex/the-nook:e5c80e3c
           imagePullPolicy: IfNotPresent
           command: ["node", "dist/worker.mjs"]
           env:
