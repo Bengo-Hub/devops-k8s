@@ -5,7 +5,7 @@ replicaCount: 2
 minReadySeconds: 30
 image:
   repository: docker.io/codevertex/pos-ui
-  tag: "e858d77a"
+  tag: "fc00e620"
   pullPolicy: Always
   pullSecrets:
     - name: registry-credentials
