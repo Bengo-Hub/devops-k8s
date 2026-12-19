@@ -13,7 +13,7 @@ replicaCount: 1
 minReadySeconds: 10
 image:
   repository: docker.io/codevertex/the-nook
-  tag: "b61b722d" # set by CI on the first successful build; never edited by hand
+  tag: "f4897dba" # set by CI on the first successful build; never edited by hand
   pullPolicy: IfNotPresent
   pullSecrets:
     - name: registry-credentials
