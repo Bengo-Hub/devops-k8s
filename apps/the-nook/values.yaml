@@ -84,6 +84,10 @@ env:
     value: "83b580e7-44e1-471a-9854-7c163022ac4d"
   - name: CODEVERTEX_NOTIFICATIONS_URL
     value: "https://notificationsapi.codevertexafrica.com"
+  - name: CODEVERTEX_SUBSCRIPTIONS_URL
+    value: "https://pricingapi.codevertexafrica.com"
+  - name: CODEVERTEX_MARKETFLOW_URL
+    value: "https://marketflowapi.codevertexafrica.com"
 # DATABASE_URL (rows only), MIGRATION_DATABASE_URL (owns the tables), APP_ENCRYPTION_KEY,
 # BETTER_AUTH_SECRET, CODEVERTEX_SSO_CLIENT_SECRET, CODEVERTEX_API_KEY. Sealed in manifests/sealed-secrets/the-nook.
 envFromSecret: the-nook-secrets
