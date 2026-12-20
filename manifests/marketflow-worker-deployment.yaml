@@ -47,7 +47,7 @@ spec:
         - name: registry-credentials
       containers:
         - name: worker
-          image: docker.io/codevertex/marketflow-api:5458bcd5
+          image: docker.io/codevertex/marketflow-api:b53604cb
           imagePullPolicy: IfNotPresent
           ports:
             - name: health
