@@ -4,7 +4,7 @@ replicaCount: 2
 minReadySeconds: 30
 image:
   repository: docker.io/codevertex/subscriptions-ui
-  tag: "e36ed8c1"
+  tag: "413beceb"
   pullPolicy: Always
   pullSecrets:
     - name: registry-credentials
