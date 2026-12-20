@@ -62,8 +62,12 @@ spec:
               value: "https://pricingapi.codevertexafrica.com"
             - name: CODEVERTEX_MARKETFLOW_URL
               value: "https://marketflowapi.codevertexafrica.com"
+            - name: CODEVERTEX_TREASURY_URL
+              value: "https://booksapi.codevertexafrica.com"
             - name: CODEVERTEX_API_KEY
               valueFrom: {secretKeyRef: {name: the-nook-secrets, key: CODEVERTEX_API_KEY}}
+            - name: CODEVERTEX_TREASURY_API_KEY
+              valueFrom: {secretKeyRef: {name: the-nook-secrets, key: CODEVERTEX_TREASURY_API_KEY}}
           securityContext:
             allowPrivilegeEscalation: false
             capabilities: {drop: ["ALL"]}

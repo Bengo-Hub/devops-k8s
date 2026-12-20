@@ -88,8 +88,10 @@ env:
     value: "https://pricingapi.codevertexafrica.com"
   - name: CODEVERTEX_MARKETFLOW_URL
     value: "https://marketflowapi.codevertexafrica.com"
+  - name: CODEVERTEX_TREASURY_URL
+    value: "https://booksapi.codevertexafrica.com"
 # DATABASE_URL (rows only), MIGRATION_DATABASE_URL (owns the tables), APP_ENCRYPTION_KEY,
-# BETTER_AUTH_SECRET, CODEVERTEX_SSO_CLIENT_SECRET, CODEVERTEX_API_KEY. Sealed in manifests/sealed-secrets/the-nook.
+# BETTER_AUTH_SECRET, CODEVERTEX_SSO_CLIENT_SECRET, CODEVERTEX_API_KEY, CODEVERTEX_TREASURY_API_KEY. Sealed in manifests/sealed-secrets/the-nook.
 envFromSecret: the-nook-secrets
 resources:
   requests:
