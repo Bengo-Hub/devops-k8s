@@ -58,6 +58,13 @@ spec:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: notifications
+        # marketflow-ai (Vera) reads the open careers postings (public GET
+        # /api/v1/careers/{slug}/postings, ERP_API_URL default
+        # http://erp-api.erp.svc.cluster.local:80) to tell an applicant whether an attachment
+        # or job intake is open. Added 2026-12-22.
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: marketflow
       ports:
         - protocol: TCP
           port: 4000
