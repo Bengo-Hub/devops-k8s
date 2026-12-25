@@ -199,6 +199,10 @@ env:
     value: "http://pos-api.pos.svc.cluster.local:4000"
   - name: MF_CROSS_TREASURY_URL
     value: "http://treasury-api.treasury.svc.cluster.local:4000"
+  # Customers' Year in Review links by WhatsApp (Meta APPROVED 25 Dec 2026 on the platform WABA,
+  # which every tenant number shares). Empty keeps recap sends to SMS and email.
+  - name: MF_CROSS_RECAP_WHATSAPP_TEMPLATE
+    value: "broadcast_year_recap_v1"
   - name: MF_CROSS_INTERNAL_SERVICE_KEY
     valueFrom:
       secretKeyRef:
