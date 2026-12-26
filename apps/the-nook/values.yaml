@@ -70,7 +70,9 @@ env:
     value: /data/files
   - name: DATABASE_POOL_MAX
     value: "8"
-  # Codevertex connection (owner, 19 December 2026): tenant the-nook, sign-in client the-nook-panel.
+  # Codevertex connection: sign-in client the-nook-panel. The Nook is an outlet of urban-loft since
+  # 26 December 2026. Tenant and outlet go together: without the outlet id, everyone with an Urban
+  # Loft account could sign in to the panel.
   # The client secret and the messages key are sealed in the-nook-secrets.
   - name: CODEVERTEX_SSO_URL
     value: "https://sso.codevertexafrica.com"
@@ -82,9 +84,11 @@ env:
   - name: CODEVERTEX_SSO_CLIENT_ID
     value: "the-nook-panel"
   - name: CODEVERTEX_TENANT
-    value: "the-nook"
+    value: "urban-loft"
   - name: CODEVERTEX_TENANT_ID
-    value: "83b580e7-44e1-471a-9854-7c163022ac4d"
+    value: "5bce71cd-a29f-484f-adc7-3566aed6d14f"
+  - name: CODEVERTEX_OUTLET_ID
+    value: "510c8e2e-b96a-4349-8c0b-534cfa76c406"
   - name: CODEVERTEX_NOTIFICATIONS_URL
     value: "https://notificationsapi.codevertexafrica.com"
   - name: CODEVERTEX_SUBSCRIPTIONS_URL

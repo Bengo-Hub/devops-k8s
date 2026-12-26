@@ -55,7 +55,9 @@ spec:
             - name: BETTER_AUTH_SECRET
               valueFrom: {secretKeyRef: {name: the-nook-secrets, key: BETTER_AUTH_SECRET}}
             - name: CODEVERTEX_TENANT_ID
-              value: "83b580e7-44e1-471a-9854-7c163022ac4d"
+              value: "5bce71cd-a29f-484f-adc7-3566aed6d14f"
+            - name: CODEVERTEX_OUTLET_ID
+              value: "510c8e2e-b96a-4349-8c0b-534cfa76c406"
             - name: CODEVERTEX_NOTIFICATIONS_URL
               value: "https://notificationsapi.codevertexafrica.com"
             - name: CODEVERTEX_SUBSCRIPTIONS_URL
