@@ -4,7 +4,7 @@ replicaCount: 2
 minReadySeconds: 30
 image:
   repository: docker.io/codevertex/logistics-ui
-  tag: "e8a2eff8"
+  tag: "8ef7534f"
   pullPolicy: Always
   pullSecrets:
     - name: registry-credentials
