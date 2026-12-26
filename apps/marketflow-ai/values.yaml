@@ -19,7 +19,7 @@ startupDependencies:
     url: http://auth-api.auth.svc.cluster.local:4000/api/v1/.well-known/jwks.json
 image:
   repository: docker.io/codevertex/marketflow-ai
-  tag: "387d16fe"
+  tag: "1d3c1a16"
   pullPolicy: Always
   pullSecrets:
     - name: registry-credentials
