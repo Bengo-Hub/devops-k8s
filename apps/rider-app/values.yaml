@@ -6,7 +6,7 @@ fullnameOverride: rider-app
 # ============================================================================
 image:
   repository: docker.io/codevertex/rider-app
-  tag: "81e961d8"
+  tag: "3601428b"
   pullPolicy: Always
   pullSecrets:
     - name: registry-credentials
