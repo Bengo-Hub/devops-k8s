@@ -62,20 +62,16 @@ metadata:
   name: postgresql-configuration
   namespace: infra
 data:
-  postgresql.conf: |
-    # Basic PostgreSQL configuration
-    listen_addresses = '*'
-    port = 5432
-    max_connections = 300
-    
-    # Include additional configuration files (exclude postgresql.conf to avoid recursion)
-    include '/etc/postgresql/conf.d/override.conf'
+  # Read through the include line the configure-postgresql init container adds to $PGDATA/postgresql.conf.
+  # Until 2026-12-27 nothing included this file, so none of it was ever in force.
+  # A change here needs a pod restart (or pg_reload_conf() for the settings that allow it).
   override.conf: |
-    # PostgreSQL Performance Tuning
+    # Performance
     max_connections = 300
     shared_buffers = 3GB  # 25% of 12Gi limit
     effective_cache_size = 9GB  # 75% of 12Gi limit
-    work_mem = 32MB
+    # Per sort or hash, not per connection: 32MB was too much at 300 connections.
+    work_mem = 16MB
     maintenance_work_mem = 768MB
     checkpoint_completion_target = 0.9
     wal_buffers = 16MB
@@ -84,14 +80,23 @@ data:
     effective_io_concurrency = 200
     min_wal_size = 1GB
     max_wal_size = 4GB
-    
-    # Socket directory (tmp for compatibility)
-    unix_socket_directories = '/tmp'
-    
-    # Logging
+    # The replica has no replication slot, so this is what it can catch up from after a restart.
+    wal_keep_size = 1GB
+
+    # Query statistics for the SSO monitoring page (extension created per database)
+    shared_preload_libraries = 'pg_stat_statements'
+
+    # A transaction left open by a stuck client holds locks and stops vacuum for everyone. Not shorter:
+    # treasury-api holds a job's lock in an idle transaction when Redis is away (platform/pglock).
+    idle_in_transaction_session_timeout = 5min
+
+    # Logging: only what is slow or spills to disk, never the parameter values (customer data)
     log_timezone = 'UTC'
     log_statement = 'none'
     log_duration = off
+    log_min_duration_statement = 1000
+    log_parameter_max_length = 0
+    log_temp_files = 10MB
 ---
 apiVersion: v1
 kind: ConfigMap
@@ -140,26 +145,30 @@ spec:
         fsGroup: 999
         runAsUser: 999
         runAsNonRoot: true
-      # Ensure max_connections=300 in the persisted $PGDATA/postgresql.conf BEFORE postgres starts.
-      # The mounted configmap (override.conf=300) is never read because PGDATA's postgresql.conf
-      # is authoritative and its `include` was commented out — a plain restart can't change it.
-      # This initContainer edits the authoritative file on the PVC so the change is durable.
+      # Long enough for the shutdown checkpoint; a kill halfway means crash recovery at the next start.
+      terminationGracePeriodSeconds: 120
+      # Postgres reads only $PGDATA/postgresql.conf, a file on the volume that Git does not manage. This
+      # makes that file include override.conf (the ConfigMap), as its last line so the ConfigMap wins, and
+      # keeps max_connections right even without it (a standby needs at least the primary's value).
+      # To roll the settings back, empty override.conf and restart.
       initContainers:
-      - name: ensure-max-connections
-        image: docker.io/codevertex/postgresql-pgvector:latest
+      - name: configure-postgresql
+        # The digest that ran before, not :latest, so a restart never changes the Postgres build.
+        image: docker.io/codevertex/postgresql-pgvector@sha256:e13bbbbe7439ca17c1e704f50fd13b8f5f77a059ed60813d4d0afbf17e5b6c86
         imagePullPolicy: IfNotPresent
         command:
         - /bin/sh
-        - -c
+        - -ec
         - |
           CONF=/var/lib/postgresql/data/pgdata/postgresql.conf
-          if [ -f "$CONF" ]; then
-            sed -i 's/^[# ]*max_connections[[:space:]]*=.*/max_connections = 300/' "$CONF"
-            echo "ensure-max-connections: set max_connections=300 in $CONF"
-            grep -i '^max_connections' "$CONF" || true
-          else
-            echo "ensure-max-connections: $CONF not present yet (fresh init) — main container will create it"
+          LINE="include_if_exists = '/etc/postgresql/conf.d/override.conf'"
+          if [ ! -f "$CONF" ]; then
+            echo "configure-postgresql: $CONF not there yet (fresh volume); restart the pod once after the first start"
+            exit 0
           fi
+          sed -i 's/^[# ]*max_connections[[:space:]]*=.*/max_connections = 300/' "$CONF"
+          grep -qxF "$LINE" "$CONF" || printf '\n%s\n' "$LINE" >> "$CONF"
+          grep -nE '^(max_connections|include)' "$CONF"
         securityContext:
           runAsUser: 999
           runAsNonRoot: true
@@ -168,9 +177,10 @@ spec:
           mountPath: /var/lib/postgresql/data
       containers:
       - name: postgresql
-        image: docker.io/codevertex/postgresql-pgvector:latest
+        image: docker.io/codevertex/postgresql-pgvector@sha256:e13bbbbe7439ca17c1e704f50fd13b8f5f77a059ed60813d4d0afbf17e5b6c86
         # IfNotPresent: avoid re-pulling the large pgvector image on every restart (that added
-        # ~5-6 min of DB downtime on a roll). Deliberate upgrades should bump the tag/digest.
+        # ~5-6 min of DB downtime on a roll). Deliberate upgrades should bump the digest, here, in
+        # the init container above and in postgresql-replica-statefulset.yaml.
         imagePullPolicy: IfNotPresent
         ports:
         - name: postgresql
@@ -230,6 +240,8 @@ spec:
           mountPath: /etc/postgresql/conf.d
         - name: init-scripts
           mountPath: /docker-entrypoint-initdb.d
+        - name: shm
+          mountPath: /dev/shm
         securityContext:
           runAsUser: 999
           runAsNonRoot: true
@@ -282,6 +294,13 @@ spec:
       - name: init-scripts
         configMap:
           name: postgresql-init-scripts
+      # Parallel queries share their hash tables here. The container default of 64MB is less than one
+      # parallel hash join may use at work_mem 16MB, and running out fails the query. Used memory counts
+      # towards the container's limit.
+      - name: shm
+        emptyDir:
+          medium: Memory
+          sizeLimit: 1Gi
   
   volumeClaimTemplates:
   - metadata:
