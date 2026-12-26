@@ -30,6 +30,34 @@ spec:
     app: postgresql
     component: replica
 ---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgresql-replica-configuration
+  namespace: infra
+data:
+  # The primary's settings (postgresql-statefulset.yaml), sized for this pod's 3Gi limit. The standby
+  # refuses to start when max_connections is below the primary's, so change that one in both files.
+  override.conf: |
+    max_connections = 300
+    shared_buffers = 1GB
+    effective_cache_size = 2GB
+    work_mem = 16MB
+    maintenance_work_mem = 256MB
+    checkpoint_completion_target = 0.9
+    random_page_cost = 1.1
+    effective_io_concurrency = 200
+    min_wal_size = 1GB
+    max_wal_size = 4GB
+    shared_preload_libraries = 'pg_stat_statements'
+    idle_in_transaction_session_timeout = 5min
+    log_timezone = 'UTC'
+    log_statement = 'none'
+    log_duration = off
+    log_min_duration_statement = 1000
+    log_parameter_max_length = 0
+    log_temp_files = 10MB
+---
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
@@ -56,6 +84,7 @@ spec:
         fsGroup: 999
         runAsUser: 999
         runAsNonRoot: true
+      terminationGracePeriodSeconds: 120
       # Primes the standby via pg_basebackup on first start only (checks for an
       # empty PGDATA so a pod restart never re-runs this). -R writes standby.signal
       # + primary_conninfo into postgresql.auto.conf, so the main container just
@@ -63,7 +92,8 @@ spec:
       # (removed since PG12), no manual standby-mode wiring.
       initContainers:
       - name: pg-basebackup
-        image: docker.io/codevertex/postgresql-pgvector:latest
+        # Same digest as the primary: a standby must run the same Postgres build.
+        image: docker.io/codevertex/postgresql-pgvector@sha256:e13bbbbe7439ca17c1e704f50fd13b8f5f77a059ed60813d4d0afbf17e5b6c86
         imagePullPolicy: IfNotPresent
         env:
         - name: PGPASSWORD
@@ -104,9 +134,28 @@ spec:
           limits:
             cpu: 1000m
             memory: 512Mi
+      # Makes the data folder's postgresql.conf read this pod's ConfigMap, as on the primary. A base
+      # backup copies the primary's file with the line already in it, so it is added only when missing.
+      - name: configure-postgresql
+        image: docker.io/codevertex/postgresql-pgvector@sha256:e13bbbbe7439ca17c1e704f50fd13b8f5f77a059ed60813d4d0afbf17e5b6c86
+        imagePullPolicy: IfNotPresent
+        command:
+        - /bin/sh
+        - -ec
+        - |
+          CONF=/var/lib/postgresql/data/pgdata/postgresql.conf
+          LINE="include_if_exists = '/etc/postgresql/conf.d/override.conf'"
+          grep -qxF "$LINE" "$CONF" || printf '\n%s\n' "$LINE" >> "$CONF"
+          grep -nE '^(max_connections|include)' "$CONF"
+        securityContext:
+          runAsUser: 999
+          runAsNonRoot: true
+        volumeMounts:
+        - name: data
+          mountPath: /var/lib/postgresql/data
       containers:
       - name: postgresql
-        image: docker.io/codevertex/postgresql-pgvector:latest
+        image: docker.io/codevertex/postgresql-pgvector@sha256:e13bbbbe7439ca17c1e704f50fd13b8f5f77a059ed60813d4d0afbf17e5b6c86
         imagePullPolicy: IfNotPresent
         ports:
         - name: postgresql
@@ -118,8 +167,8 @@ spec:
         resources:
           requests:
             # Lean vs. the primary's 300m/3Gi — no app traffic, standby only.
-            # The primary's live shared_buffers is 1GB (inherited verbatim via
-            # basebackup), so the limit below leaves comfortable headroom.
+            # shared_buffers is 1GB here (ConfigMap above), so the limit below
+            # leaves comfortable headroom.
             cpu: 100m
             memory: 1500Mi
           limits:
@@ -148,9 +197,22 @@ spec:
         volumeMounts:
         - name: data
           mountPath: /var/lib/postgresql/data
+        - name: config
+          mountPath: /etc/postgresql/conf.d
+        - name: shm
+          mountPath: /dev/shm
         securityContext:
           runAsUser: 999
           runAsNonRoot: true
+      volumes:
+      - name: config
+        configMap:
+          name: postgresql-replica-configuration
+      # See the same volume in postgresql-statefulset.yaml.
+      - name: shm
+        emptyDir:
+          medium: Memory
+          sizeLimit: 512Mi
   volumeClaimTemplates:
   - metadata:
       name: data
