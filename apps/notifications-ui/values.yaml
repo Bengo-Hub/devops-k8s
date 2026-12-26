@@ -6,7 +6,7 @@ fullnameOverride: notifications-ui
 # ============================================================================
 image:
   repository: docker.io/codevertex/notifications-ui
-  tag: "2b62dae1"
+  tag: "1e5795c6"
   pullPolicy: Always
   pullSecrets:
     - name: registry-credentials
