@@ -3,7 +3,7 @@ fullnameOverride: shared-docs
 
 image:
   repository: docker.io/codevertex/shared-docs
-  tag: 3d3cbcdd
+  tag: 350c37d6
   pullPolicy: IfNotPresent
 
 service:
