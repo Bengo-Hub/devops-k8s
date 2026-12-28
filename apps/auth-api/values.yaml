@@ -26,7 +26,7 @@ startupDependencies:
 # ============================================================================
 image:
   repository: docker.io/codevertex/auth-api
-  tag: "8bc46ee0"
+  tag: "514f7112"
   pullPolicy: Always # Force pull to get latest changes
   pullSecrets:
     - name: registry-credentials
