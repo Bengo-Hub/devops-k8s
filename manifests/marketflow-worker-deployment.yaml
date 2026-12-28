@@ -79,10 +79,12 @@ spec:
                   name: marketflow-api-secrets
                   key: POSTGRES_MIGRATE_URL
                   optional: true
+            # The worker runs its jobs side by side and really keeps to this limit since 28 December
+            # 2026. With 4, a few long scans would hold up event handling. PgBouncer shares these.
             - name: POSTGRES_MAX_OPEN_CONNS
-              value: "4"
+              value: "12"
             - name: POSTGRES_MAX_IDLE_CONNS
-              value: "2"
+              value: "4"
             - name: POSTGRES_CONN_MAX_LIFETIME
               value: "15m"
             - name: POSTGRES_RUN_MIGRATIONS
