@@ -303,17 +303,19 @@ kubectl exec deployment/argocd-repo-server -n argocd -- git ls-remote https://gi
 
 #### Backup Procedures
 
-1. **Automated Backups**
+The CronJob `infra/postgresql-backup` dumps every database each night at 23:30 EAT (`docs/object-storage.md`).
+
+1. **Run it now**, for example before a risky migration
    ```bash
-   # Trigger manual backup if needed
-   kubectl exec deployment/postgresql -n erp -- pg_dump -U postgres appdb > backup_$(date +%Y%m%d_%H%M%S).sql
+   kubectl -n infra create job --from=cronjob/postgresql-backup postgresql-backup-manual
    ```
 
-2. **Backup Verification**
+2. **Check the last run**
    ```bash
-   # Test backup integrity
-   kubectl exec deployment/postgresql -n erp -- psql -U postgres -d appdb -c "SELECT COUNT(*) FROM information_schema.tables;"
+   kubectl -n infra get jobs | grep postgresql-backup
+   kubectl -n infra logs -l job-name=<job> -c pg-backup --tail=40
    ```
+   It must say how many databases are in the dump, "Backup completed and verified" and "Offsite backup pushed to R2". The restore steps are under Data Recovery.
 
 #### Log Rotation
 
@@ -556,22 +558,37 @@ for 4+ hours. It now also checks `kubectl get nodes` for
 
 #### Database Recovery
 
-1. **Check Database Status**
+Every service database is in the one Postgres cluster in the `infra` namespace. The nightly backup is one file with all of them; `docs/object-storage.md` says where the copies are and how long they stay. Restore into a new database first, never over the live one.
+
+1. **Check the server**
    ```bash
-   kubectl exec deployment/postgresql -n erp -- pg_isready -U postgres
+   kubectl -n infra exec postgresql-0 -c postgresql -- pg_isready
+   kubectl -n infra get pods -l app=postgresql
+   ```
+   When only the primary is lost, promoting the replica is faster and loses less than a restore.
+
+2. **Get the copy.** The newest one is on the backup volume, older ones are in R2 under `codevertex-platform-backups/postgresql/`. The file holds personal data of every tenant: keep it off shared machines and delete it when done.
+   ```bash
+   FILE=bengobox_YYYYMMDD_HHMMSS.sql.gz
+   kubectl -n infra exec deploy/backup-server -c nginx -- cat /usr/share/nginx/html/$FILE > $FILE
+   gzip -t $FILE && zcat $FILE | tail -n 3   # must end with "PostgreSQL database cluster dump complete"
    ```
 
-2. **Restore from Backup (if needed)**
+3. **Restore one service's database under another name**
    ```bash
-   # Stop application
-   kubectl scale deployment erp-api -n erp --replicas=0
-
-   # Restore database
-   kubectl exec deployment/postgresql -n erp -- psql -U postgres -d appdb < /backup/latest_backup.sql
-
-   # Restart application
-   kubectl scale deployment erp-api -n erp --replicas=2
+   DB=ordering
+   PSQL="kubectl -n infra exec -i postgresql-0 -c postgresql -- psql -U admin_user"
+   $PSQL -d postgres -c "CREATE DATABASE ${DB}_restore"
+   zcat $FILE \
+     | awk -v db=$DB '/^\\connect / { on = ($2 == db); next } on { print } /^\\unrestrict / { on = 0 }' \
+     | $PSQL -d ${DB}_restore -q -v ON_ERROR_STOP=1
    ```
+   The `awk` line cuts that one database out of the file. It must stop at `\unrestrict`: what follows creates the next database.
+
+4. **Use it.** Compare it with the live database. For a few lost rows, copy only those rows back. To put the whole database back, stop the service, rename the live one to `<name>_broken`, rename `<name>_restore` to `<name>`, and start the service. Keep `_broken` until the outcome is checked.
+   Stock, payments and orders live in different databases, so a full restore of one puts it behind the others by up to a day. Prefer copying rows.
+
+5. **The whole server is lost.** Provision a new one (`docs/REPROVISIONING-GUIDE.md`), then load the full file into the empty cluster: `zcat $FILE | $PSQL -d postgres`. Everything written after the last nightly backup is gone.
 
 #### File System Recovery
 

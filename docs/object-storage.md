@@ -195,11 +195,27 @@ copied to a `.jpg` key and repointed on 2026-10-21, and every stored auth image 
 ## Platform database backup (disaster recovery)
 
 The CronJob `infra/postgresql-backup` (`manifests/backup/postgresql-backup-cronjob.yaml`) runs
-`pg_dumpall` of the whole Postgres cluster, which holds every service database, at 02:00 each day.
-It checks the dump, copies it to R2 `codevertex-platform-backups/postgresql/` and keeps the newest 3
-there and 1 on the local volume (since 2026-10-18; it kept a single copy before). Older copies are
-pruned only after the new dump is confirmed on R2. The manifest is applied by the `provision.yml`
-workflow, not by Argo CD: after editing it, run `kubectl diff -f` then `kubectl apply -f`.
+`pg_dumpall` of the whole Postgres cluster, which holds every service database, at 23:30 EAT (20:30
+UTC) each night. It checks that the dump is finished and readable, then copies it to R2
+`codevertex-platform-backups/postgresql/`.
+
+| Where | Kept since 2026-12-28 |
+|---|---|
+| R2 | The last copy of each of the last 7 days, and before those the last copy of each of 4 weeks |
+| Backup volume on the server | The newest copy only |
+
+That is at most 11 files, about 1.9 GB at 174 MB each. With the media buckets, which stop taking new
+renders at 8 GB, it stays inside the 10 GB free tier. When the dump grows past about 180 MB, lower
+one of the two numbers or the 8 GB level. Older copies are pruned only after the new dump is
+confirmed on R2. `sh scripts/tools/test-backup-retention.sh` checks the rule without a cluster; run
+it after changing the numbers.
+
+A total loss of the server costs what was written since the last night, at most 24 hours. Closing
+that gap needs a continuous copy of the write-ahead log, which is an open item (backlog C29).
+
+The manifest is applied by the `provision.yml` workflow, not by Argo CD: after editing it, run
+`kubectl diff -f` then `kubectl apply -f`. Restore steps are in `docs/OPERATIONS-RUNBOOK.md`, Data
+Recovery.
 
 ## truload app backups
 

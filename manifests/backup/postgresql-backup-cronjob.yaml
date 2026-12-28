@@ -74,6 +74,13 @@ spec:
                   # below). Splitting the steps lets pg_dumpall's own exit code be checked
                   # directly via `set -e`.
                   pg_dumpall -h $PGHOST -U $PGUSER > "${DUMPFILE}"
+                  # pg_dumpall ends a finished dump with this line. Without it the file is cut short.
+                  if ! tail -n 5 "${DUMPFILE}" | grep -q "PostgreSQL database cluster dump complete"; then
+                    echo "ERROR: the dump has no end marker, so it is incomplete - aborting, previous backup(s) left untouched"
+                    rm -f "${DUMPFILE}"
+                    exit 1
+                  fi
+                  echo "Databases in this dump: $(grep -c '^-- PostgreSQL database dump complete' "${DUMPFILE}")"
                   gzip -9 "${DUMPFILE}"
 
                   if [ ! -s "${BACKUP_DIR}/${FILENAME}" ]; then
@@ -125,21 +132,47 @@ spec:
                   fi
 
                   # Retention: the local volume keeps only the backup just verified; R2 keeps
-                  # the newest R2_KEEP (3) daily backups, so data corrupted or deleted by
-                  # mistake can still be recovered for three days after it happened (user
-                  # decision 2026-10-18; about 650 MB, inside the R2 free tier). Names sort by
+                  # the last copy of each of the last R2_DAILY (7) days, and before those the
+                  # last copy of each of R2_WEEKLY (4) weeks (backlog C29, 2026-12-28; it kept 3
+                  # days before). A mistake noticed two weeks later can still be undone. At most
+                  # 11 files, about 1.9 GB at 174 MB each, inside the 10 GB free tier next to the
+                  # media buckets, which stop taking new renders at 8 GB. Names sort by
                   # time (bengobox_YYYYMMDD_HHMMSS). Pruning only happens after a confirmed
                   # successful R2 upload of the new file: if R2 is unreachable, misconfigured,
                   # or this run's dump/upload had any problem, every previous backup (local
                   # AND remote) is left exactly as-is, so there's always at least one
                   # known-good backup surviving a bad run.
-                  R2_KEEP=3
+                  R2_DAILY=7
+                  R2_WEEKLY=4
+                  # Reads backup names, prints the ones to delete. A name whose date cannot be
+                  # read is never printed. scripts/tools/test-backup-retention.sh runs this very
+                  # function, so keep the BEGIN and END markers.
+                  # BEGIN expired_backups
+                  expired_backups() {
+                    sort -r | awk -v daily="$1" -v weekly="$2" '
+                      !/^bengobox_[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]_[0-9]+\.sql\.gz$/ { next }
+                      {
+                        day = substr($0, 10, 8)
+                        if (day == lastDay) { print; next }   # an earlier copy of the same day
+                        lastDay = day
+                        if (++days <= daily) next
+                        # Weeks run Monday to Sunday; the day number needs no date command.
+                        y = substr(day, 1, 4) + 0; m = substr(day, 5, 2) + 0; d = substr(day, 7, 2) + 0
+                        if (m <= 2) { y--; m += 12 }
+                        n = 365 * y + int(y / 4) - int(y / 100) + int(y / 400) + int((153 * (m - 3) + 2) / 5) + d - 1
+                        week = int((n + 2) / 7)
+                        if (week == lastWeek) { print; next }
+                        lastWeek = week
+                        if (++weeks > weekly) print
+                      }'
+                  }
+                  # END expired_backups
                   if [ "$R2_UPLOAD_OK" = true ]; then
-                    echo "New backup verified locally and confirmed on R2 - pruning local copies except ${FILENAME}, keeping the newest ${R2_KEEP} on R2"
+                    echo "New backup verified locally and confirmed on R2 - pruning local copies except ${FILENAME}, keeping ${R2_DAILY} daily and ${R2_WEEKLY} weekly copies on R2"
 
                     find ${BACKUP_DIR} -name "bengobox_*.sql.gz" ! -name "${FILENAME}" -print -delete
 
-                    R2_OLD=$(r2 lsf "${R2_PATH}" 2>/dev/null | grep '^bengobox_.*\.sql\.gz$' | sort -r | tail -n +$((R2_KEEP + 1)) || echo "")
+                    R2_OLD=$(r2 lsf "${R2_PATH}" 2>/dev/null | expired_backups "${R2_DAILY}" "${R2_WEEKLY}" || echo "")
                     for f in $R2_OLD; do
                       if [ "$f" != "${FILENAME}" ]; then
                         if r2 deletefile "${R2_PATH}${f}"; then
