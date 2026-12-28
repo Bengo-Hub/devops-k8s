@@ -108,6 +108,9 @@ env:
         name: notifications-api-env
         key: SECURITY_ENCRYPTION_KEY
         optional: true
+  # Refuse incoming WhatsApp webhooks when no Meta app secret is saved (owner, 2026-12-28).
+  - name: WHATSAPP_WEBHOOK_REQUIRE_SIGNATURE
+    value: "true"
   # Google OAuth client of the WhatsApp inbox backup to Google Drive. Without the secret the backup
   # is off (notifications-api docs/whatsapp-inbox-device-storage.md).
   - name: GOOGLE_DRIVE_CLIENT_ID
