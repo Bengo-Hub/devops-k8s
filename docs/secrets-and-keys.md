@@ -142,8 +142,9 @@ It reports secrets a deployment references that do not exist and keys missing fr
 - Fixed (code): ordering-backend had no webhook secrets and treated an unsigned request as valid, so
   the public `POST /api/v1/webhooks/treasury` route could mark an order paid. Both ordering webhooks
   now refuse unsigned, badly signed and unconfigured requests. Nothing legitimate sends them: treasury
-  has no webhook endpoints or deliveries and logistics has no sender. Set `TREASURY_WEBHOOK_SECRET`
-  and `LOGISTICS_WEBHOOK_SECRET` only if a sender is ever configured.
+  has no webhook endpoints or deliveries and logistics has no sender. The treasury route and
+  `TREASURY_WEBHOOK_SECRET` were removed on 2026-12-28. Set `LOGISTICS_WEBHOOK_SECRET` only if a
+  sender is ever configured.
 - Known and intentional (provider keys live in the database): treasury KRA eTIMS and OSCU
   credentials, marketflow Meta, Claude, Groq and Tavily keys, isp-billing SMS, SMTP and MikroTik
   defaults.
