@@ -14,7 +14,7 @@ startupDependencies:
 replicaCount: 1 # Optimized for resource-constrained environment
 image:
   repository: docker.io/codevertex/logistics-api
-  tag: "5fd21662"
+  tag: "7d506b74"
   pullPolicy: Always
   pullSecrets:
     - name: registry-credentials
