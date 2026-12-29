@@ -102,6 +102,28 @@ data:
     
     # Security
     # Password will be set via REDIS_PASSWORD env var
+  repair-aof.sh: |
+    # Runs before redis-server, on the master and the replica. A hard reset of the server cuts the
+    # append-only file short, Redis then refuses to start, and every service that waits for it stays
+    # down (2026-08-16, 2026-12-29). This removes the damaged end and keeps a copy of the old files
+    # in /data/aof-damaged. It never drops more than 1 MB: beyond that a person has to look at it.
+    max_lost=1048576
+    cd /data/appendonlydir 2>/dev/null || exit 0
+    [ -f appendonly.aof.manifest ] || exit 0
+    report=$(redis-check-aof appendonly.aof.manifest 2>&1) && exit 0
+    lost=$(echo "$report" | sed -n 's/.*diff=\([0-9][0-9]*\).*/\1/p' | tail -n 1)
+    if [ -z "$lost" ] || [ "$lost" -eq 0 ] || [ "$lost" -gt "$max_lost" ]; then
+      echo "repair-aof: not repaired, a person must look at it (damaged bytes: ${lost:-unknown})"
+      echo "$report" | grep "^AOF"
+      exit 0
+    fi
+    rm -rf /data/aof-damaged
+    if ! cp -a /data/appendonlydir /data/aof-damaged; then
+      echo "repair-aof: no copy could be made, not repaired"
+      exit 0
+    fi
+    echo y | redis-check-aof --fix appendonly.aof.manifest | grep "AOF"
+    echo "repair-aof: removed $lost damaged bytes, the old files are in /data/aof-damaged"
 ---
 # No PodDisruptionBudget on this singleton (2026-09-01, incident follow-up):
 # a minAvailable:1 PDB on a 1-replica StatefulSet can never be satisfied by a
@@ -152,6 +174,7 @@ spec:
         - /bin/sh
         - -c
         - |
+          sh /etc/redis/repair-aof.sh
           # Start Redis with password if provided
           if [ -n "$REDIS_PASSWORD" ]; then
             redis-server /etc/redis/redis.conf --requirepass "$REDIS_PASSWORD"

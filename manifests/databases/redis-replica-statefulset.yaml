@@ -60,6 +60,7 @@ spec:
         - /bin/sh
         - -c
         - |
+          sh /etc/redis/repair-aof.sh
           redis-server /etc/redis/redis.conf \
             --requirepass "$REDIS_PASSWORD" \
             --masterauth "$REDIS_PASSWORD" \

@@ -71,6 +71,14 @@ else
   fi
 fi
 
+# The repo server's copyutil step makes a link with `ln -s`, which fails when the link is already
+# there. After a hard reset of the server the pod keeps its volume, so the step crash-loops and no
+# app can sync (2026-12-29). `ln -sf` replaces the link instead.
+COPYUTIL_ARGS=$(kubectl -n argocd get deploy argocd-repo-server -o jsonpath='{.spec.template.spec.initContainers[?(@.name=="copyutil")].args[0]}' 2>/dev/null || true)
+if [[ "$COPYUTIL_ARGS" == *"ln -s "* ]]; then
+  kubectl -n argocd patch deploy argocd-repo-server --type=strategic -p "{\"spec\":{\"template\":{\"spec\":{\"initContainers\":[{\"name\":\"copyutil\",\"args\":[\"${COPYUTIL_ARGS/ln -s /ln -sf }\"]}]}}}}"
+fi
+
 # Wait for pods to be ready
 wait_for_pods "argocd" "app.kubernetes.io/name=argocd-server" 1200
 

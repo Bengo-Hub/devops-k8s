@@ -497,6 +497,42 @@ then auth-api, then the APIs that need it) through the chart's `wait-for-deps` i
 and the shared auth client no longer exits when auth-api is late. Layers, the mechanism, how to
 read the init container's log and how to add a dependency: `docs/STARTUP-ORDER.md`.
 
+#### Everything down after a hard reset of the server
+
+**Incident: 2026-12-29.** Every site answered 502 or 503 from 18:01:40 to 18:12 UTC. The server was
+reset from outside the operating system. Its log stops in the middle of normal work: no shutdown
+sequence, no kernel panic, no out-of-memory kill, 26% of memory in use, normal load. kured was not
+involved (its window is 22:00 to 23:00 UTC). The same kind of stop happened on 2026-12-09 at 09:33
+UTC, with the server back at 10:31. Only the hosting provider can say why.
+
+PostgreSQL replayed its log and came back by itself. Redis did not: the end of its append-only file
+was 2,002 zero bytes, so it refused to start (`Bad file format reading the append only file`).
+auth-api waits for Redis and every API waits for auth-api, so nothing served until I repaired the
+file.
+
+**Tell a hard reset from a planned reboot:**
+```bash
+last -x reboot shutdown | head          # a planned one has a "shutdown" line before the "reboot"
+journalctl -b -1 -n 30 --no-pager       # a hard reset ends without "Reached target Reboot"
+```
+
+**What to check, in this order:**
+```bash
+kubectl get pods -n infra               # postgresql, redis-master, pgbouncer
+kubectl logs -n infra redis-master-0 -c redis --tail=20
+kubectl get pods -n auth                # auth-api starts once Redis answers
+kubectl get pods -n argocd              # a repo server that is down stops every deployment
+```
+
+**Redis** now repairs itself. `repair-aof.sh` (in `manifests/databases/redis-statefulset.yaml`) runs
+before redis-server on the master and the replica. It cuts the damaged end off and keeps the old
+files in `/data/aof-damaged`. It refuses when more than 1 MB would be lost and logs `not repaired, a
+person must look at it`. In that case, copy the data directory first, then either accept the loss with
+`redis-check-aof --fix appendonly.aof.manifest` or start from the replica's files.
+
+**ArgoCD repo server** stuck on `ln: Already exists`: delete the pod. `install-argocd.sh` now patches
+the step that caused it.
+
 #### Node Cordoned / Stuck Drain (single-node cluster)
 
 **Incident: 2026-08-18** — all `*.codevertexafrica.com` domains returned
