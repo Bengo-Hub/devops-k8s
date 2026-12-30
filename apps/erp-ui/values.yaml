@@ -4,7 +4,7 @@ replicaCount: 2
 minReadySeconds: 30
 image:
   repository: docker.io/codevertex/erp-ui
-  tag: "b9ac5e8e"
+  tag: "9c3395e3"
   pullPolicy: Always
   pullSecrets:
     - name: registry-credentials
