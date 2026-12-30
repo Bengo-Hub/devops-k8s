@@ -3,6 +3,9 @@ A budget only for services with two pods or more. On this one-node cluster a bud
 pod protects nothing and holds up every drain (memory: ha-min-2-pods-and-pdb).
 The selector is the Deployment's own ("app"). Until 2026-12-30 it named app.kubernetes.io/name and
 /instance, which no pod carries, so 45 budgets matched no pod at all.
+The name ends in "-pdb" because an existing budget never takes a new selector in an app with
+RespectIgnoreDifferences=true: Argo CD copies every field Kubernetes marks "replace" from the live
+object into the one it applies. Change the selector again only together with the name.
 */ -}}
 {{- $pods := int .Values.replicaCount }}
 {{- if and .Values.autoscaling .Values.autoscaling.enabled }}
@@ -12,7 +15,7 @@ The selector is the Deployment's own ("app"). Until 2026-12-30 it named app.kube
 apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
-  name: {{ include "app.fullname" . }}
+  name: {{ include "app.fullname" . | trunc 59 | trimSuffix "-" }}-pdb
   labels:
     {{- include "app.labels" . | nindent 4 }}
 spec:
