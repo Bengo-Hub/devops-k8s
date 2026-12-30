@@ -117,7 +117,9 @@ spec:
               cpu: 25m
               memory: 64Mi
             limits:
-              cpu: 200m
+              # 2026-12-30: throttled in 53% of CFS periods at 200m, which slows every
+              # mail blocklist lookup.
+              cpu: 500m
               memory: 128Mi
           readinessProbe:
             exec:

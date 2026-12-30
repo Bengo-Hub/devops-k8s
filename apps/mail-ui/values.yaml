@@ -114,7 +114,8 @@ resources:
     cpu: 25m
     memory: 128Mi
   limits:
-    cpu: 500m
+    # 2026-12-30: throttled in 11% of CFS periods at 500m.
+    cpu: 1000m
     memory: 256Mi
 # ============================================================================
 # HEALTH CHECKS

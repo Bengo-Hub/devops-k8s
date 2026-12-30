@@ -7,8 +7,14 @@ image:
   pullSecrets:
     - name: registry-credentials
 replicaCount: 2
+# 2026-12-30: ArgoCD ignores spec.replicas (the HPA owns it), so without an HPA this app stayed on
+# one pod although replicaCount says 2.
 autoscaling:
-  enabled: false
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 3
+  targetCPUUtilizationPercentage: 70
+  targetMemoryUtilizationPercentage: 90
 service:
   type: ClusterIP
   port: 3000
@@ -58,11 +64,13 @@ seed:
   enabled: false
 resources:
   requests:
+    # Steady use is 138Mi (2026-12-30), so the autoscaler's memory target needs a request above it.
     cpu: 25m
-    memory: 128Mi
+    memory: 176Mi
   limits:
-    cpu: 500m
-    memory: 256Mi
+    # Throttled in 10% of CFS periods at 500m, all of it while drawing pages.
+    cpu: 1000m
+    memory: 320Mi
 healthCheck:
   enabled: true
   startup:

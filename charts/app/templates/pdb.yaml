@@ -1,4 +1,14 @@
-{{- if and .Values.pdb .Values.pdb.enabled }}
+{{- /*
+A budget only for services with two pods or more. On this one-node cluster a budget on a single
+pod protects nothing and holds up every drain (memory: ha-min-2-pods-and-pdb).
+The selector is the Deployment's own ("app"). Until 2026-12-30 it named app.kubernetes.io/name and
+/instance, which no pod carries, so 45 budgets matched no pod at all.
+*/ -}}
+{{- $pods := int .Values.replicaCount }}
+{{- if and .Values.autoscaling .Values.autoscaling.enabled }}
+{{- $pods = int .Values.autoscaling.minReplicas }}
+{{- end }}
+{{- if and .Values.pdb .Values.pdb.enabled (ge $pods 2) }}
 apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
@@ -14,5 +24,5 @@ spec:
   {{- end }}
   selector:
     matchLabels:
-      {{- include "app.selectorLabels" . | nindent 6 }}
+      app: {{ include "app.fullname" . }}
 {{- end }}

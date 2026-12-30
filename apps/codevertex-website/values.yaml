@@ -108,7 +108,8 @@ resources:
     cpu: 25m
     memory: 320Mi
   limits:
-    cpu: 500m
+    # 2026-12-30: throttled in 13% of CFS periods at 500m.
+    cpu: 1000m
     memory: 768Mi
 # ============================================================================
 # INGRESS CONFIGURATION

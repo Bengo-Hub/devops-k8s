@@ -42,7 +42,10 @@ spec:
           # the whole fleet nightly while never actually applying the pending
           # security update. Keep this timeout as a general safety bound even
           # though nothing should permanently block drain anymore.
-          drainTimeout: 5m
+          # 2026-12-30: 5m -> 90s. On this one node the drain can never finish (evicted pods
+          # have nowhere to go), so every Sunday the fleet stood still for the whole timeout
+          # before the reboot. 90s covers a clean stop of Postgres, Redis and the services.
+          drainTimeout: 90s
           # 22:00-23:00 UTC = 01:00-02:00 EAT (owner decision 2026-11-07: all
           # nightly work finished by 02:00 EAT, leaving hours to fix anything
           # before the morning). Last in the nightly order, after the 00:30 EAT

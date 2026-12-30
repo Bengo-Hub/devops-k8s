@@ -71,15 +71,18 @@ env:
         optional: true
 resources:
   requests:
+    # Steady use is 120Mi (2026-12-30): below the autoscaler's 80% only with this request.
     cpu: 25m
-    memory: 128Mi
+    memory: 160Mi
   limits:
     cpu: 500m
-    memory: 256Mi
+    memory: 320Mi
+# 2026-12-30: ArgoCD ignores spec.replicas (the HPA owns it), so without an HPA this app stayed on
+# one pod although replicaCount says 2. It is the sign-in page of every service.
 autoscaling:
-  enabled: false
-  minReplicas: 1
-  maxReplicas: 1
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 3
   targetCPUUtilizationPercentage: 70
   targetMemoryUtilizationPercentage: 80
 ingress:
@@ -89,6 +92,14 @@ ingress:
     cert-manager.io/cluster-issuer: letsencrypt-prod
     nginx.ingress.kubernetes.io/ssl-redirect: "true"
     nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+    # A browser stays on one pod, so a rollout never mixes page parts of two builds (same as
+    # marketflow-ui, ChunkLoadError of 2026-12-01).
+    nginx.ingress.kubernetes.io/affinity: "cookie"
+    nginx.ingress.kubernetes.io/affinity-mode: "persistent"
+    nginx.ingress.kubernetes.io/session-cookie-name: "auth_ui_route"
+    nginx.ingress.kubernetes.io/session-cookie-max-age: "3600"
+    nginx.ingress.kubernetes.io/session-cookie-samesite: "Lax"
+    nginx.ingress.kubernetes.io/session-cookie-secure: "true"
   hosts:
     - host: accounts.codevertexafrica.com
       paths:

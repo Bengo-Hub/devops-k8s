@@ -111,20 +111,19 @@ celeryWorker:
   # target is `app.core.celery` (celery auto-detects the celery_app attribute).
   app: app.core.celery
   logLevel: info
-  concurrency: 2
+  # One task at a time since 2026-12-30 (owner: smallest size that works while not in use).
+  concurrency: 1
   # Recycling (max tasks / max memory per child) comes from the app's own
   # app/core/celery.py; the chart passes no override (see charts/app values).
-  # Sized 2026-11-06. Use was ~174m and throttled in 39% of CFS periods at the old
-  # 50m/500m, nearly all of it re-forking pool children every ~7 minutes. With that
-  # fixed it runs at ~25m on the same two children, so the request is 50m. The limit
-  # covers two children at their 244MiB memory cap plus the parent.
+  # Two children used 260Mi steady and 308Mi at peak, 6m CPU. The limit covers the parent,
+  # one child and the probe's own Python process.
   resources:
     requests:
-      cpu: 50m
-      memory: 384Mi
+      cpu: 10m
+      memory: 208Mi
     limits:
-      cpu: 1000m
-      memory: 768Mi
+      cpu: 500m
+      memory: 448Mi
   # Each probe runs `celery inspect ping`, a new Python process that imports the
   # whole app: 1.33 CPU seconds per run, measured 2026-11-06. At readiness 30s plus
   # liveness 60s that was ~70m of constant CPU for two health checks, more than the
@@ -168,11 +167,11 @@ celeryBeat:
   scheduler: ""
   resources:
     requests:
-      cpu: 50m
-      memory: 128Mi
+      cpu: 10m
+      memory: 112Mi
     limits:
       cpu: 200m
-      memory: 256Mi
+      memory: 176Mi
 # ============================================================================
 # EVENT WORKERS (NATS JetStream durable consumer)
 # ============================================================================
@@ -186,14 +185,14 @@ eventWorkers:
     replicaCount: 1
     # 2026-11-06: throttled in 64% of CFS periods at a 200m limit (startup and
     # message bursts). Average use is ~0m, so the request stays small and the
-    # limit fits the burst. Memory ~217Mi live.
+    # limit fits the burst. Memory 213Mi steady, 217Mi at peak (2026-12-30).
     resources:
       requests:
-        cpu: 25m
-        memory: 256Mi
+        cpu: 10m
+        memory: 216Mi
       limits:
         cpu: 500m
-        memory: 512Mi
+        memory: 320Mi
 # ============================================================================
 # ENVIRONMENT VARIABLES — bulk secret injection
 # ============================================================================
@@ -474,14 +473,15 @@ env:
 # Lowered 2026-07-13 when isp-billing was idle. Re-measured 2026-11-06: the API
 # pod now holds ~284Mi steady (the HPA read 148% of the old 192Mi request), so
 # memory is sized to real use plus headroom. CPU stays lean (~10m live).
+# 2026-12-30: 255Mi steady, 316Mi at peak while it starts, 8m CPU.
 # ============================================================================
 resources:
   requests:
-    cpu: 25m
-    memory: 320Mi
+    cpu: 10m
+    memory: 256Mi
   limits:
     cpu: 500m
-    memory: 640Mi
+    memory: 448Mi
 # ============================================================================
 # HEALTH CHECKS (FastAPI serves /health, NOT /healthz)
 # ============================================================================

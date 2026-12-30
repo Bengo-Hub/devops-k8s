@@ -6,7 +6,8 @@ fullnameOverride: isp-billing-frontend
 # ============================================================================
 # IMAGE CONFIGURATION
 # ============================================================================
-replicaCount: 2
+# One pod by owner decision (2026-11-06, again 2026-12-26): not in active use, so no PDB either.
+replicaCount: 1
 minReadySeconds: 30
 image:
   repository: docker.io/codevertex/isp-billing-frontend
@@ -84,13 +85,14 @@ env:
 # ============================================================================
 # RESOURCE LIMITS AND REQUESTS
 # ============================================================================
+# 2026-12-30: sized to real use (65Mi steady, 86Mi peak, 1m CPU).
 resources:
   requests:
-    cpu: 25m
-    memory: 128Mi
+    cpu: 10m
+    memory: 72Mi
   limits:
-    cpu: 500m
-    memory: 256Mi
+    cpu: 250m
+    memory: 160Mi
 # ============================================================================
 # AUTOSCALING
 # ============================================================================
