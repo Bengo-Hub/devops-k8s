@@ -219,5 +219,6 @@ celeryBeat:
 pdb:
   enabled: false
   minAvailable: 1
-  # maxUnavailable: 1  # Use either minAvailable or maxUnavailable, not both
+  # Keep to minAvailable. maxUnavailable needs the scale of every owner, and the pod of a setup job
+  # (same "app" label) has none: the budget then answers "SyncFailed" and allows nothing.
 

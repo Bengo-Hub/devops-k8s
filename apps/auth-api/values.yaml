@@ -425,8 +425,7 @@ securityContext:
 # ============================================================================
 pdb:
   enabled: true
-  minAvailable: null
-  maxUnavailable: 1
+  minAvailable: 1 # never maxUnavailable: it cannot count the setup job's pod, which carries the same label
 # ============================================================================
 # POD AFFINITY - DISTRIBUTE PODS ACROSS NODES
 # ============================================================================
