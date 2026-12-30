@@ -44,6 +44,12 @@ spec:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: marketflow
+        # erp-api lists the company assets in an employee's name on the employee page and at exit
+        # clearance (GET /v1/{tenant}/inventory/assets). Its INVENTORY address is a default in the
+        # service's config.go, so no values.yaml names it. Added 2026-12-30.
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: erp
       ports:
         - protocol: TCP
           port: 4000

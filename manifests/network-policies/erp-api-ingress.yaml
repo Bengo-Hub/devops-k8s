@@ -65,6 +65,11 @@ spec:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: marketflow
+        # inventory-api reads the staff list to put an asset in somebody's name
+        # (GET /{tenant}/inventory/lookups/employees); address from its config.go. Added 2026-12-30.
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: inventory
       ports:
         - protocol: TCP
           port: 4000
