@@ -81,6 +81,11 @@ spec:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: logistics
+        # subscriptions-api emails platform alerts, such as a credit purchase (NOTIFICATIONS_API_URL,
+        # default in its config.go). Added 2026-12-30.
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: subscriptions
       ports:
         - protocol: TCP
           port: 4000
