@@ -21,9 +21,22 @@ spec:
       # Init container pulls both models on first deploy:
       #  - nomic-embed-text: embeddings for marketflow-ai RAG (768 dim)
       #  - llama3.1:8b:      tool-calling LLM for truload-backend text-to-SQL
+      #
+      # Then it gives both models their number of threads. Ollama starts one thread per core of the
+      # node (12) and does not see the 2 CPU limit below, so the threads used up the quota of each
+      # time slice and then stood still. Measured 2026-12-31: one embedding took 3.8 to 8.5 s with
+      # 159 of 183 slices throttled; with 2 threads about 0.4 s and none throttled. There is no
+      # server setting for it, only the model parameter num_thread (api/types.go of v0.40.26), and
+      # a model made from another keeps its other parameters. It stands here, once for all callers:
+      # a client that sent its own value would make Ollama load the model again.
       initContainers:
         - name: pull-models
-          image: ollama/ollama:latest
+          # The version that ran before under :latest. Raise it on purpose, here and below.
+          image: ollama/ollama:0.40.26
+          env:
+            # The same as the cpu limit of the ollama container below.
+            - name: MODEL_THREADS
+              value: "2"
           command:
             - sh
             - -c
@@ -36,6 +49,11 @@ spec:
               echo "Pulling llama3.1:8b (~4.7GB)..."
               ollama pull llama3.1:8b
               echo "Model pulls complete."
+              # After every pull: a pull puts the publisher's parameters back.
+              for m in nomic-embed-text llama3.1:8b; do
+                printf 'FROM %s\nPARAMETER num_thread %s\n' "$m" "$MODEL_THREADS" > /tmp/Modelfile
+                ollama create "$m" -f /tmp/Modelfile || echo "$m keeps its default threads"
+              done
               kill $SERVER_PID 2>/dev/null || true
               wait $SERVER_PID 2>/dev/null || true
           volumeMounts:
@@ -51,7 +69,7 @@ spec:
               memory: 4Gi
       containers:
         - name: ollama
-          image: ollama/ollama:latest
+          image: ollama/ollama:0.40.26
           ports:
             - containerPort: 11434
               name: http
@@ -83,7 +101,7 @@ spec:
               cpu: 25m
               memory: 256Mi
             limits:
-              cpu: "2"
+              cpu: "2" # change MODEL_THREADS above with it
               memory: 7Gi
           readinessProbe:
             httpGet:

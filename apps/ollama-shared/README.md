@@ -8,6 +8,8 @@ Models loaded at boot:
 
 Service DNS: `ollama.shared-infra.svc.cluster.local:11434`.
 
+Threads: the init container gives both models `num_thread` equal to the pod's CPU limit (`MODEL_THREADS`). Without it Ollama starts one thread per core of the node and is throttled most of the time. Callers send no `num_thread` of their own, because a different value makes Ollama load the model again. Check: `kubectl -n shared-infra exec ollama-0 -- ollama show nomic-embed-text --parameters`.
+
 ## Consumers
 
 | Service | Purpose | Env/Config |
