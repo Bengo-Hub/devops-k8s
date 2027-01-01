@@ -2,7 +2,7 @@ nameOverride: marketflow-ui
 fullnameOverride: marketflow-ui
 image:
   repository: docker.io/codevertex/marketflow-ui
-  tag: "35a3b4f5"
+  tag: "23562f7b"
   pullPolicy: Always
   pullSecrets:
     - name: registry-credentials
