@@ -4,7 +4,7 @@ replicaCount: 2
 minReadySeconds: 30
 image:
   repository: docker.io/codevertex/auth-ui
-  tag: "a32f8caf"
+  tag: "3a14e681"
   pullPolicy: Always
   pullSecrets:
     - name: registry-credentials
